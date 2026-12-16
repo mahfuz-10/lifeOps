@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
 import { useToast } from '../components/Toast';
-import { BackButton, SectionHead, TopBar } from '../components/bits';
+import { BackButton, TopBar } from '../components/bits';
 import { bn, bnKm, clock } from '../lib/bn';
 import { canListen, listen, shareOrCopy } from '../lib/device';
 import { mapsSearchUrl, useWhere } from '../lib/nearby';
@@ -195,7 +195,7 @@ export default function Blood() {
           <span className="sm mut radar-l">
             {tr(`${bn(ready.length)} জন donor · ${bn(RANGE_KM)} কি.মি.-এর মধ্যে`, `${ready.length} donors · within ${RANGE_KM} km`)}
           </span>
-          <span className="sm mut radar-r">{tr('নাম গোপন', 'Names hidden')}</span>
+          <span className="sm mut radar-r">{tr('নমুনা donor · ডেমো', 'Sample donors · demo')}</span>
         </div>
 
         ) : (
@@ -272,34 +272,7 @@ export default function Blood() {
           </div>
         )}
 
-        <SectionHead title={tr('ব্লাড ব্যাংক ও সংগঠন', 'Blood banks and groups')} aside={tr('কাছের', 'Nearby')} />
-        <div className="glass" style={{ padding: '3px 0' }}>
-          {[
-            { name: tr('[Blood bank-এর নাম]', '[Blood bank name]'), sub: tr('২.১ কি.মি. · ২৪ ঘণ্টা', '2.1 km · 24 hours'), icon: 'hospital' as const },
-            { name: tr('[স্বেচ্ছাসেবী সংগঠনের নাম]', '[Volunteer group name]'), sub: tr('৩.০ কি.মি. · ১২০+ donor', '3.0 km · 120+ donors'), icon: 'users' as const },
-          ].map((b, i) => (
-            <Fragment key={b.name}>
-              {i > 0 && <div className="dv" />}
-              <div className="li">
-                <span className="sq se">
-                  <Icon name={b.icon} />
-                </span>
-                <div className="grow">
-                  <div className="t1">{b.name}</div>
-                  <div className="t2">{b.sub}</div>
-                </div>
-                <button
-                  className="ib"
-                  aria-label={tr(`${b.name}-এ কল করুন`, `Call ${b.name}`)}
-                  style={{ background: 'var(--snow)', color: 'var(--on-snow)', border: 0 }}
-                  onClick={() => toast(tr('নমুনা তথ্য: আসল নম্বর যুক্ত হলে সরাসরি কল যাবে', 'Sample data: direct calls arrive with verified numbers'), 'warn')}
-                >
-                  <Icon name="phone" />
-                </button>
-              </div>
-            </Fragment>
-          ))}
-        </div>
+        <WaysCard group={group} from={from} share={shareRequest} banks={banksUrl} />
         <div className="d-only blood-act">
         {req ? (
           <button className="btn bg" disabled>
