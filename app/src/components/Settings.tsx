@@ -202,7 +202,12 @@ export function Settings() {
                 title={tr('সব তারিখ ক্যালেন্ডারে যোগ করুন', 'Add all dates to my calendar')}
                 sub={tr('ফোনের ক্যালেন্ডার app বন্ধ থাকলেও মনে করিয়ে দেবে', 'Your calendar app reminds you even when LifeOps is closed')}
                 onClick={() => {
-                  const list = upcoming(state.events, now);
+                  const list = [
+                    ...upcoming(state.events, now),
+                    ...state.docs
+                      .filter((d) => d.addedAt && d.expiresAt && d.expiresAt > now)
+                      .map((d) => ({ id: `exp-${d.id}`, type: 'deadline' as const, allDay: true, at: d.expiresAt!, title: tr(`মেয়াদ শেষ: ${d.title}`, `${d.title} expires`) })),
+                  ];
                   if (!list.length) return toast(tr('সামনে কোনো তারিখ নেই', 'No upcoming dates yet'), 'info');
                   addToCalendar(list);
                   toast(tr('ক্যালেন্ডার ফাইল তৈরি, খুলে যোগ করুন', 'Calendar file ready. Open it to add the dates'), 'ok');

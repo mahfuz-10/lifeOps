@@ -9,6 +9,8 @@ import { DocsCard, DueCard, MedCard } from '../components/Rail';
 import { openProfile, openSettings } from '../components/Settings';
 import { AvatarFace, openAccount } from '../components/Account';
 import { profileItems, profileScore } from '../state/account';
+import { expiringDocs } from '../lib/expiry';
+import { useInstall } from '../lib/install';
 import { Sheet } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { SectionHead } from '../components/bits';
@@ -243,6 +245,8 @@ export default function Home() {
               )}
             </PageTip>
             <ProfileNudge />
+            <ExpiryCard />
+            <InstallCard />
 
             {plan && v ? (
               <section className="holo hero" aria-labelledby="now-title">
@@ -512,6 +516,83 @@ function ProfileNudge() {
             }}
           >
             {tr('পরে', 'Later')}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Papers that expire soon (passport, licence…), most urgent first. */
+function ExpiryCard() {
+  const { state } = useStore();
+  const now = useNow();
+  const navigate = useNavigate();
+  const list = expiringDocs(state.docs, now);
+  if (!list.length) return null;
+  const top = list[0];
+  const bad = top.info.tone !== 'soon';
+  return (
+    <button className={`glass exp-home press${bad ? ' exp-urgent' : ' exp-soon'}`} onClick={() => navigate('/vault')}>
+      <span className="exp-days">
+        <b>{top.info.days < 0 ? '!' : bn(top.info.days)}</b>
+        <small>{top.info.days < 0 ? tr('শেষ', 'over') : tr('দিন', top.info.days === 1 ? 'day' : 'days')}</small>
+      </span>
+      <span className="grow" style={{ minWidth: 0, textAlign: 'left' }}>
+        <span className="t1" style={{ display: 'block' }}>
+          {top.info.days < 0 ? tr(`${top.doc.title}-এর মেয়াদ শেষ`, `${top.doc.title} has expired`) : tr(`${top.doc.title} নবায়ন করুন`, `Renew your ${top.doc.title}`)}
+        </span>
+        <span className="t2" style={{ display: 'block' }}>
+          {top.info.line}
+          {list.length > 1 && tr(` · আরো ${bn(list.length - 1)}টি কাগজ`, ` · ${list.length - 1} more ${list.length > 2 ? 'papers' : 'paper'}`)}
+        </span>
+      </span>
+      <Icon name="chevron" size={18} className="mut" />
+    </button>
+  );
+}
+
+const INSTALL_KEY = 'lifeops.installCard';
+
+/** A one-time invitation to put LifeOps on the home screen. */
+function InstallCard() {
+  const { state } = useStore();
+  const { state: inst, install } = useInstall();
+  const toast = useToast();
+  const [gone, setGone] = useState(() => localStorage.getItem(INSTALL_KEY) === '1');
+  if (gone || state.mode === 'setup' || (inst !== 'ready' && inst !== 'ios')) return null;
+  const dismiss = () => {
+    localStorage.setItem(INSTALL_KEY, '1');
+    setGone(true);
+  };
+  return (
+    <section className="glass install-card" aria-label={tr('অ্যাপ ইনস্টল', 'Install the app')}>
+      <span className="install-ic" aria-hidden="true">
+        <img src="/icons/icon-192.png" alt="" width={44} height={44} />
+      </span>
+      <div className="grow" style={{ minWidth: 0 }}>
+        <div className="t1">{tr('LifeOps ফোনে রাখুন', 'Keep LifeOps on your phone')}</div>
+        <div className="t2">
+          {inst === 'ios'
+            ? tr('Safari-তে Share চেপে "Add to Home Screen" দিন। এক ট্যাপেই খুলবে, অফলাইনেও।', 'In Safari, tap Share, then "Add to Home Screen". Opens in one tap, even offline.')
+            : tr('হোম স্ক্রিনে আইকন। এক ট্যাপেই খুলবে, ইন্টারনেট ছাড়াও।', 'An icon on your home screen. Opens in one tap, even offline.')}
+        </div>
+        <div className="row" style={{ gap: 8, marginTop: 10 }}>
+          {inst === 'ready' && (
+            <button
+              className="btn bp sm"
+              onClick={async () => {
+                if (await install()) {
+                  toast(tr('LifeOps ইনস্টল হলো', 'LifeOps installed'), 'ok');
+                  dismiss();
+                }
+              }}
+            >
+              <Icon name="download" size={18} /> {tr('ইনস্টল করুন', 'Install')}
+            </button>
+          )}
+          <button className="btn bg sm" onClick={dismiss}>
+            {inst === 'ios' ? tr('বুঝেছি', 'Got it') : tr('এখন না', 'Not now')}
           </button>
         </div>
       </div>

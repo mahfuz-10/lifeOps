@@ -1,9 +1,9 @@
-// Nearest hospitals, pharmacies, police and fire stations, from OpenStreetMap.
+// Nearest hospitals, blood banks, pharmacies, police and fire stations, from OpenStreetMap.
 // Free, no key, and it covers all of Bangladesh. Results are kept on the
 // device so the last list still shows with a weak or no connection.
 import { isBn } from './i18n';
 
-export type PlaceKind = 'hospital' | 'pharmacy' | 'police' | 'fire';
+export type PlaceKind = 'hospital' | 'blood' | 'pharmacy' | 'police' | 'fire';
 
 export interface Place {
   id: string;
@@ -15,6 +15,8 @@ export interface Place {
   open24?: boolean;
   emergency?: boolean;
   address?: string;
+  /** a hospital shown in the blood list because few blood banks are mapped nearby */
+  viaHospital?: boolean;
 }
 
 export interface PlaceResult {
@@ -28,6 +30,12 @@ export interface PlaceResult {
 
 const FILTERS: Record<PlaceKind, string[]> = {
   hospital: ['["amenity"="hospital"]', '["healthcare"="hospital"]'],
+  blood: [
+    '["healthcare"="blood_donation"]',
+    '["healthcare"="blood_bank"]',
+    '["amenity"="blood_bank"]',
+    '["name"~"blood bank|blood donation|transfusion|ব্লাড ব্যাংক|রক্ত ?ব্যাংক|সন্ধানী|বাঁধন|sandhani|badhan",i]',
+  ],
   pharmacy: ['["amenity"="pharmacy"]', '["healthcare"="pharmacy"]', '["shop"="chemist"]'],
   police: ['["amenity"="police"]'],
   fire: ['["amenity"="fire_station"]'],
@@ -86,7 +94,9 @@ async function overpass(kind: PlaceKind, lat: number, lng: number, meters: numbe
 }
 
 /** A bare 'Hospital' or 'Pharmacy' with no real name helps nobody choose. */
-const GENERIC = /^(hospital|pharmacy|police|police station|fire station|clinic|হাসপাতাল|ফার্মেসি|থানা)$/i;
+const GENERIC = /^(hospital|pharmacy|police|police station|fire station|clinic|blood bank|হাসপাতাল|ফার্মেসি|থানা|ব্লাড ব্যাংক)$/i;
+/** Nominatim tags some blood banks only as a building or hospital: trust the name. */
+const BLOOD_NAME = /blood|transfusion|ব্লাড|রক্ত|সন্ধানী|বাঁধন|sandhani|badhan/i;
 
 function toPlaces(elements: OsmElement[], from: { lat: number; lng: number }): Place[] {
   const bn = isBn();
@@ -124,6 +134,7 @@ function toPlaces(elements: OsmElement[], from: { lat: number; lng: number }): P
 
 const NOMINATIM: Record<PlaceKind, { q: string; types: string[] }> = {
   hospital: { q: 'hospital', types: ['hospital'] },
+  blood: { q: 'blood', types: ['blood_donation', 'blood_bank'] },
   pharmacy: { q: 'pharmacy', types: ['pharmacy', 'chemist'] },
   police: { q: 'police', types: ['police'] },
   fire: { q: 'fire station', types: ['fire_station'] },
@@ -151,7 +162,7 @@ async function nominatim(kind: PlaceKind, lat: number, lng: number, km: number, 
   if (!res.ok) throw new Error(`nominatim ${res.status}`);
   const hits = (await res.json()) as NominatimHit[];
   return hits
-    .filter((h) => types.includes(h.type))
+    .filter((h) => types.includes(h.type) || (kind === 'blood' && BLOOD_NAME.test(h.name ?? '')))
     .map((h) => ({
       type: h.osm_type,
       id: h.osm_id,
@@ -217,6 +228,7 @@ export async function nearbyPlaces(kind: PlaceKind, lat: number, lng: number, si
       result = { places, radius: km, at: Date.now() };
       if (places.length >= 3) break;
     }
+    if (kind === 'blood' && result.places.length < 3) result = await withHospitals(result, lat, lng, signal);
     save(kind, lat, lng, result);
     return result;
   } catch (e) {
@@ -224,6 +236,23 @@ export async function nearbyPlaces(kind: PlaceKind, lat: number, lng: number, si
     const old = savedFor(kind, lat, lng, 30 * 86_400_000);
     if (old) return { ...old, saved: true };
     throw e;
+  }
+}
+
+/**
+ * Outside Dhaka few blood banks are on the map, but district and medical
+ * college hospitals have a transfusion unit. Fill the list with the nearest
+ * hospitals, clearly marked, so the user always has somewhere to call.
+ */
+async function withHospitals(blood: PlaceResult, lat: number, lng: number, signal: AbortSignal): Promise<PlaceResult> {
+  try {
+    const h = await nearbyPlaces('hospital', lat, lng, signal);
+    const names = new Set(blood.places.map((p) => p.name.toLowerCase()));
+    const extra = h.places.filter((p) => !names.has(p.name.toLowerCase())).map((p) => ({ ...p, viaHospital: true }));
+    return { ...blood, places: [...blood.places, ...extra].slice(0, MAX), radius: Math.max(blood.radius, h.radius) };
+  } catch (e) {
+    if (signal.aborted) throw e;
+    return blood;
   }
 }
 

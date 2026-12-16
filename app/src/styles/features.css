@@ -1101,3 +1101,232 @@ button.avatar {
 :root[data-theme='light']:not([data-mode='crisis']) .offline-pill {
   background: rgba(255, 255, 255, 0.95);
 }
+
+/* ---------- paper expiry ---------- */
+.exp-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--saffron-ink);
+  background: rgba(255, 193, 94, 0.14);
+  border: 1px solid rgba(255, 193, 94, 0.4);
+}
+.doc.exp-urgent .exp-chip,
+.doc.exp-expired .exp-chip {
+  color: var(--ember-ink);
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.4);
+}
+.doc.exp-soon {
+  box-shadow: inset 0 0 0 1px rgba(245, 166, 35, 0.35);
+}
+.doc.exp-urgent,
+.doc.exp-expired {
+  box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.45);
+}
+.exp-row {
+  padding: 12px 14px;
+  text-align: left;
+}
+.exp-edit,
+.exp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.exp-days {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  color: var(--jade-ink);
+  background: rgba(45, 212, 191, 0.12);
+  border: 1px solid rgba(45, 212, 191, 0.3);
+}
+.exp-days b {
+  font-size: 20px;
+  font-weight: 800;
+}
+.exp-days small {
+  font-size: 11px;
+  font-weight: 600;
+  margin-top: 3px;
+  opacity: 0.85;
+}
+.exp-soon .exp-days {
+  color: var(--saffron-ink);
+  background: rgba(245, 166, 35, 0.12);
+  border-color: rgba(245, 166, 35, 0.35);
+}
+.exp-urgent .exp-days,
+.exp-expired .exp-days {
+  color: var(--ember-ink);
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.4);
+}
+.exp-home {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+}
+.exp-home.exp-soon {
+  box-shadow: inset 0 0 0 1px rgba(255, 193, 94, 0.35);
+}
+.exp-home.exp-urgent {
+  box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.45);
+}
+.install-card {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  align-items: flex-start;
+}
+.install-ic img {
+  display: block;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px -8px rgba(45, 212, 191, 0.5);
+}
+
+/* ---------- printable plan checklist ---------- */
+#print-root {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm 14mm;
+  }
+  html.printing,
+  html.printing body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  html.printing body > *:not(#print-root) {
+    display: none !important;
+  }
+  html.printing #print-root {
+    display: block;
+    color: #111;
+    font-size: 12.5pt;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+#print-root .pr-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #0f766e;
+}
+#print-root .pr-brand b {
+  font-size: 16pt;
+  color: #0f766e;
+  margin-right: 8px;
+}
+#print-root .pr-brand span,
+#print-root .pr-date {
+  font-size: 9.5pt;
+  color: #555;
+}
+#print-root .pr-title {
+  font-size: 22pt;
+  margin: 18px 0 10px;
+  line-height: 1.2;
+}
+#print-root .pr-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  padding: 10px 14px;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  background: #f6f7f9;
+}
+#print-root .pr-fact span {
+  display: block;
+  font-size: 9pt;
+  color: #666;
+}
+#print-root .pr-h {
+  font-size: 13pt;
+  margin: 20px 0 8px;
+  color: #0f766e;
+}
+#print-root .pr-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+#print-root .pr-steps li {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e4e4e7;
+  break-inside: avoid;
+}
+#print-root .pr-box {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border: 1.6px solid #333;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 12pt;
+  color: #0f766e;
+}
+#print-root li.done .pr-step {
+  color: #666;
+  text-decoration: line-through;
+}
+#print-root .pr-body {
+  flex: 1;
+}
+#print-root .pr-step {
+  font-weight: 700;
+}
+#print-root .pr-sub,
+#print-root .pr-docs {
+  font-size: 10.5pt;
+  color: #444;
+  margin-top: 2px;
+}
+#print-root .pr-docs .miss {
+  color: #b91c1c;
+  font-weight: 700;
+}
+#print-root .pr-line {
+  height: 22px;
+  border-bottom: 1px dotted #aaa;
+}
+#print-root .pr-notes {
+  break-inside: avoid;
+}
+#print-root .pr-src,
+#print-root .pr-foot {
+  margin-top: 18px;
+  font-size: 9pt;
+  color: #777;
+}
+.near-chip.hosp {
+  color: var(--iris-ink, var(--ink-2));
+  background: color-mix(in srgb, var(--iris, #8b7bff) 16%, transparent);
+}

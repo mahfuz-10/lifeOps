@@ -13,6 +13,8 @@ import { addDays, bn, dayMonth, monthName } from '../lib/bn';
 import { openFile } from '../lib/files';
 import { resolvedTheme, tr, usePrefs } from '../lib/i18n';
 import { useAttach, useRemoveDoc } from '../state/attach';
+import { expiryOf } from '../lib/expiry';
+import { addToCalendar } from '../lib/remind';
 import { useNow, useStore } from '../state/store';
 import type { DocKind, State, VaultDoc } from '../state/types';
 
@@ -213,21 +215,27 @@ export default function Vault() {
             <div className="col grid-rows g3" style={{ gap: 10 }}>
               {pairs.map((row, i) => (
                 <div key={i} className="row grid-row" style={{ gap: 10, alignItems: 'stretch' }}>
-                  {row.map((d) =>
-                    d.addedAt ? (
-                      <button key={d.id} className="glass doc press" onClick={() => setDocOpen(d)}>
+                  {row.map((d) => {
+                    const exp = expiryOf(d, now);
+                    const flag = exp && exp.tone !== 'ok';
+                    return d.addedAt ? (
+                      <button key={d.id} className={`glass doc press${flag ? ' exp-' + exp.tone : ''}`} onClick={() => setDocOpen(d)}>
                         <span className="row between">
                           <span className="sq md sj">
                             <Icon name={KIND_ICON[d.kind]} />
                           </span>
-                          <span style={{ color: 'var(--jade-ink)', display: 'flex' }} aria-hidden="true">
-                            <Icon name="check" size={16} stroke={3} />
-                          </span>
+                          {flag ? (
+                            <span className="exp-chip">{exp.label}</span>
+                          ) : (
+                            <span style={{ color: 'var(--jade-ink)', display: 'flex' }} aria-hidden="true">
+                              <Icon name="check" size={16} stroke={3} />
+                            </span>
+                          )}
                         </span>
                         <span>
                           <span className="doc-t">{d.title}</span>
                           <span className="t2" style={{ display: 'block' }}>
-                            {d.format} · {monthName(d.addedAt)}
+                            {exp ? exp.line : `${d.format} · ${monthName(d.addedAt)}`}
                           </span>
                         </span>
                       </button>
@@ -255,8 +263,8 @@ export default function Vault() {
                           </span>
                         </span>
                       </button>
-                    ),
-                  )}
+                    );
+                  })}
                   {row.length === 1 && <span className="filler" style={{ flex: 1 }} />}
                 </div>
               ))}
@@ -290,7 +298,8 @@ function DocSheet({ doc, onClose }: { doc: VaultDoc | null; onClose: () => void 
   const removeDoc = useRemoveDoc();
   const [last, setLast] = useState(doc);
   if (doc && doc !== last) setLast(doc);
-  const d = doc ?? last;
+  const shown = doc ?? last;
+  const d = (shown && state.docs.find((x) => x.id === shown.id)) ?? shown;
   if (!d) return null;
   const uses = usedFor(d, state);
   return (
@@ -325,6 +334,7 @@ function DocSheet({ doc, onClose }: { doc: VaultDoc | null; onClose: () => void 
             : tr('ফাইলটা এই ডিভাইসে রাখা নেই। "বদলান" চেপে আবার দিন।', 'The file is not stored on this device. Tap "Replace" to add it again.')}
         </p>
       )}
+      {d.addedAt && <ExpiryEditor doc={d} />}
       {uses.length > 0 && (
         <div>
           <div className="sm mut" style={{ marginBottom: 8, fontWeight: 600 }}>
@@ -362,6 +372,122 @@ function DocSheet({ doc, onClose }: { doc: VaultDoc | null; onClose: () => void 
         </button>
       </div>
     </Sheet>
+  );
+}
+
+function ExpiryEditor({ doc }: { doc: VaultDoc }) {
+  const { dispatch } = useStore();
+  const now = useNow();
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [date, setDate] = useState('');
+  const exp = expiryOf(doc, now);
+
+  const start = () => {
+    setDate(doc.expiresAt ? isoDate(doc.expiresAt) : '');
+    setEditing(true);
+  };
+  const save = () => {
+    if (!date) return;
+    const [y, m, dd] = date.split('-').map(Number);
+    dispatch({ type: 'setDocExpiry', id: doc.id, at: new Date(y, m - 1, dd, 12).getTime() });
+    setEditing(false);
+    toast(tr('মেয়াদের তারিখ রাখা হলো। আগেই মনে করিয়ে দেব।', "Expiry saved. We'll remind you well before."), 'ok');
+  };
+
+  if (editing)
+    return (
+      <form
+        className="glass exp-edit"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <label className="field">
+          <span>{tr('মেয়াদ শেষের তারিখ', 'Expiry date')}</span>
+          <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} required autoFocus />
+        </label>
+        <p className="sm mut" style={{ lineHeight: 1.45 }}>
+          {tr('৯০, ৩০ আর ৭ দিন আগে আর শেষ দিনে মনে করিয়ে দেব।', 'We remind you 90, 30 and 7 days before, and on the day.')}
+        </p>
+        <div className="row" style={{ gap: 8 }}>
+          <button className="btn bp sm" type="submit" style={{ flex: 1 }}>
+            <Icon name="check" size={18} stroke={2.5} /> {tr('রাখুন', 'Save')}
+          </button>
+          {doc.expiresAt && (
+            <button
+              className="btn bg sm"
+              type="button"
+              onClick={() => {
+                dispatch({ type: 'setDocExpiry', id: doc.id, at: undefined });
+                setEditing(false);
+                toast(tr('মেয়াদের তারিখ সরানো হলো', 'Expiry date removed'), 'info');
+              }}
+            >
+              {tr('সরান', 'Remove')}
+            </button>
+          )}
+          <button className="btn bg sm" type="button" onClick={() => setEditing(false)}>
+            {tr('বাতিল', 'Cancel')}
+          </button>
+        </div>
+      </form>
+    );
+
+  if (!exp)
+    return (
+      <button className="glass li press exp-row" onClick={start}>
+        <span className="sq ss">
+          <Icon name="bell" />
+        </span>
+        <span className="grow">
+          <span className="t1" style={{ display: 'block' }}>
+            {tr('মেয়াদের তারিখ যোগ করুন', 'Add an expiry date')}
+          </span>
+          <span className="t2" style={{ display: 'block' }}>
+            {tr('পাসপোর্ট, লাইসেন্স বা ভিসা শেষ হওয়ার আগেই জানাব', 'For passport, licence or visa: we warn you in time')}
+          </span>
+        </span>
+        <Icon name="plus" size={18} className="mut" />
+      </button>
+    );
+
+  return (
+    <div className={`glass exp-card exp-${exp.tone}`}>
+      <div className="row" style={{ gap: 12 }}>
+        <span className="exp-days">
+          <b>{exp.days < 0 ? '!' : bn(exp.days)}</b>
+          <small>{exp.days < 0 ? tr('শেষ', 'over') : tr('দিন', exp.days === 1 ? 'day' : 'days')}</small>
+        </span>
+        <span className="grow">
+          <span className="t1" style={{ display: 'block' }}>
+            {exp.label}
+          </span>
+          <span className="t2" style={{ display: 'block' }}>
+            {exp.line}
+          </span>
+        </span>
+      </div>
+      <div className="row" style={{ gap: 8 }}>
+        <button
+          className="btn bg sm"
+          style={{ flex: 1 }}
+          onClick={() => {
+            const at = doc.expiresAt!;
+            addToCalendar(
+              [{ id: `exp-${doc.id}`, type: 'deadline', allDay: true, at, title: tr(`মেয়াদ শেষ: ${doc.title}`, `${doc.title} expires`) }],
+              'lifeops-expiry',
+            );
+          }}
+        >
+          <Icon name="calendar" size={18} /> {tr('ক্যালেন্ডারে', 'Add to calendar')}
+        </button>
+        <button className="btn bg sm" onClick={start}>
+          <Icon name="edit" size={18} /> {tr('বদলান', 'Change')}
+        </button>
+      </div>
+    </div>
   );
 }
 

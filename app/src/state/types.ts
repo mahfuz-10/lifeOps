@@ -15,6 +15,8 @@ export interface VaultDoc {
   neededFor?: string;
   /** the file itself is kept on this device (IndexedDB) */
   hasFile?: boolean;
+  /** when the paper stops being valid (passport, licence, NID…) */
+  expiresAt?: number;
 }
 
 export interface PlanStep {

@@ -5,7 +5,7 @@ import { useToast } from '../components/Toast';
 import { BackButton, TopBar } from '../components/bits';
 import { bn, bnKm, clock } from '../lib/bn';
 import { canListen, listen, shareOrCopy } from '../lib/device';
-import { mapsSearchUrl, useWhere } from '../lib/nearby';
+import { Link } from 'react-router';
 import { useStore } from '../state/store';
 import { tr } from '../lib/i18n';
 
@@ -81,8 +81,6 @@ export default function Blood() {
   const list = showAll ? ready : ready.slice(0, 2);
   const req = state.bloodRequest;
   const demo = state.mode === 'demo';
-  const { where } = useWhere(demo ? '' : state.profile.area);
-  const banksUrl = mapsSearchUrl('blood bank', where);
 
   const shareRequest = async () => {
     const area = state.profile.area.trim();
@@ -199,7 +197,7 @@ export default function Blood() {
         </div>
 
         ) : (
-          <WaysCard group={group} from={from} share={shareRequest} banks={banksUrl} />
+          <WaysCard group={group} from={from} share={shareRequest} />
         )}
         </div>
         <div className="col-b sticky">
@@ -272,7 +270,7 @@ export default function Blood() {
           </div>
         )}
 
-        <WaysCard group={group} from={from} share={shareRequest} banks={banksUrl} />
+        <WaysCard group={group} from={from} share={shareRequest} />
         <div className="d-only blood-act">
         {req ? (
           <button className="btn bg" disabled>
@@ -353,7 +351,7 @@ export default function Blood() {
 }
 
 /** Real ways to find blood today, anywhere in the country. */
-function WaysCard({ group, from, share, banks }: { group: string; from: string[]; share: () => void; banks: string }) {
+function WaysCard({ group, from, share }: { group: string; from: string[]; share: () => void }) {
   return (
     <section className="glass ways" aria-label={tr('এখনই রক্ত পাওয়ার উপায়', 'Ways to find blood now')}>
       <h2 className="t1">{tr('এখনই রক্ত পাওয়ার উপায়', 'Ways to find blood now')}</h2>
@@ -374,9 +372,9 @@ function WaysCard({ group, from, share, banks }: { group: string; from: string[]
             <b>{tr('কাছের ব্লাড ব্যাংক', 'Nearest blood banks')}</b>
             <span className="t2">{tr(`ফোন করে জেনে নিন ${group} আছে কিনা`, `Call to ask whether they have ${group}`)}</span>
           </span>
-          <a className="ib" href={banks} target="_blank" rel="noopener noreferrer" aria-label={tr('ম্যাপে ব্লাড ব্যাংক দেখুন', 'See blood banks on the map')}>
+          <Link className="ib" to="/sos/map/blood" aria-label={tr('কাছের ব্লাড ব্যাংকের তালিকা', 'List of nearby blood banks')}>
             <Icon name="navigate" />
-          </a>
+          </Link>
         </li>
         <li>
           <span className="way-no">3</span>

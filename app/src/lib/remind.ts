@@ -7,10 +7,11 @@
 
 import { useEffect } from 'react';
 import { usePrefs, tr } from './i18n';
-import { clock, dayMonth } from './bn';
+import { bn, clock, dayMonth } from './bn';
 import { eventSettled } from '../state/derive';
 import { useStore } from '../state/store';
 import type { LifeEvent, State } from '../state/types';
+import { EXPIRY_ALERT_DAYS } from './expiry';
 
 const FIRED = 'lifeops.fired';
 const HOUR = 3_600_000;
@@ -50,6 +51,18 @@ export function alertsFor(s: State, now: number): Alert[] {
       if (!e.allDay) out.push({ key: `${e.id}:h-2`, at: e.at - 2 * HOUR, title: tr(`২ ঘণ্টা পরে: ${e.title}`, `In 2 hours: ${e.title}`), body: when, url });
     } else {
       out.push({ key: `${e.id}:at`, at: e.allDay ? at9(e.at) : e.at, title: e.title, body: e.note ?? when, url });
+    }
+  }
+  for (const d of s.docs) {
+    if (!d.expiresAt || !d.addedAt) continue;
+    for (const before of EXPIRY_ALERT_DAYS) {
+      const at = at9(d.expiresAt, -before);
+      if (at < now - STALE) continue;
+      const title =
+        before === 0
+          ? tr(`আজ মেয়াদ শেষ: ${d.title}`, `${d.title} expires today`)
+          : tr(`${d.title}: মেয়াদ শেষ হতে ${bn(before)} দিন বাকি`, `${d.title} expires in ${before} days`);
+      out.push({ key: `doc-${d.id}:${d.expiresAt}:${before}`, at, title, body: tr('নবায়নের প্রস্তুতি নিন', 'Time to plan the renewal'), url: '/vault' });
     }
   }
   return out;

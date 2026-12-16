@@ -8,14 +8,14 @@ import { useStore } from '../state/store';
 import { bn, bnKm, clock } from '../lib/bn';
 import { directionsUrl, geocodeArea, nearbyPlaces, placeEmbedUrl, type Place, type PlaceResult } from '../lib/places';
 
-type Kind = 'hospital' | 'pharmacy' | 'police' | 'fire';
+type Kind = 'hospital' | 'blood' | 'pharmacy' | 'police' | 'fire';
 
 interface KindInfo {
   label: string;
   near: string;
   icon: IconName;
   query: string;
-  call: { number: string; label: string; sub: string };
+  call: { number: string; label: string; sub: string } | { to: string; label: string; sub: string };
   tips: string[];
 }
 
@@ -30,6 +30,19 @@ const kinds = (): Record<Kind, KindInfo> => ({
       tr('গিয়ে "জরুরি বিভাগ" বা Emergency খুঁজুন', 'Go straight to the Emergency department'),
       tr('Medical ID আর ওষুধের তালিকা সাথে রাখুন', 'Bring your Medical ID and list of medicines'),
       tr('যাওয়ার আগে ফোন করে জেনে নিন সিট আছে কিনা', 'If you can, call ahead to check they can take you'),
+    ],
+  },
+  blood: {
+    label: tr('ব্লাড ব্যাংক', 'Blood bank'),
+    near: tr('কাছের ব্লাড ব্যাংক', 'Nearby blood banks'),
+    icon: 'drop',
+    query: 'blood bank',
+    call: { to: '/blood', label: tr('রক্তের অনুরোধ পাঠান', 'Ask people for blood'), sub: tr('গ্রুপ আর হাসপাতাল লিখে শেয়ার করুন', 'Share a request with your group and hospital') },
+    tips: [
+      tr('যাওয়ার আগে ফোন করে জেনে নিন আপনার গ্রুপ আছে কিনা', 'Call first to check they have your blood group'),
+      tr('ডাক্তারের দেওয়া রক্তের চাহিদাপত্র (requisition) সাথে নিন', "Bring the doctor's blood requisition slip"),
+      tr('শুধু লাইসেন্সধারী ব্লাড ব্যাংক থেকে পরীক্ষা করা (screened) রক্ত নিন', 'Only take screened blood from a licensed blood bank'),
+      tr('বড় সরকারি হাসপাতালের রক্ত পরিসঞ্চালন বিভাগেও রক্ত পাওয়া যায়', 'Large government hospitals have a transfusion department too'),
     ],
   },
   pharmacy: {
@@ -66,7 +79,7 @@ const kinds = (): Record<Kind, KindInfo> => ({
     ],
   },
 });
-const ORDER: Kind[] = ['hospital', 'pharmacy', 'police', 'fire'];
+const ORDER: Kind[] = ['hospital', 'blood', 'pharmacy', 'police', 'fire'];
 
 function whereText(w: Where): string {
   switch (w.kind) {
@@ -81,7 +94,7 @@ function whereText(w: Where): string {
   }
 }
 
-/** Nearest hospitals, pharmacies, police and fire stations, anywhere in Bangladesh. */
+/** Nearest hospitals, blood banks, pharmacies, police and fire stations, anywhere in Bangladesh. */
 export default function MapScreen() {
   const { kind: raw } = useParams();
   const navigate = useNavigate();
@@ -182,13 +195,23 @@ export default function MapScreen() {
           <a className="btn bg" href={mapsSearchUrl(k.query, where)} target="_blank" rel="noopener noreferrer">
             <Icon name="navigate" /> {tr('Google Maps-এ আরও দেখুন', 'See more in Google Maps')}
           </a>
-          <a className="btn bw call-row" href={`tel:${k.call.number}`}>
-            <Icon name="phone" />
-            <span style={{ textAlign: 'left' }}>
-              <span style={{ display: 'block' }}>{k.call.label}</span>
-              <span className="call-sub">{k.call.sub}</span>
-            </span>
-          </a>
+          {'number' in k.call ? (
+            <a className="btn bw call-row" href={`tel:${k.call.number}`}>
+              <Icon name="phone" />
+              <span style={{ textAlign: 'left' }}>
+                <span style={{ display: 'block' }}>{k.call.label}</span>
+                <span className="call-sub">{k.call.sub}</span>
+              </span>
+            </a>
+          ) : (
+            <button className="btn bw call-row" onClick={() => navigate('to' in k.call ? k.call.to : '/blood')}>
+              <Icon name="drop" />
+              <span style={{ textAlign: 'left' }}>
+                <span style={{ display: 'block' }}>{k.call.label}</span>
+                <span className="call-sub">{k.call.sub}</span>
+              </span>
+            </button>
+          )}
         </div>
 
         <ul className="map-tips">
@@ -268,7 +291,8 @@ function Meta({ p }: { p: Place }) {
     <span className="near-meta">
       <b>≈ {distance(p.km)}</b>
       {p.open24 && <span className="near-chip ok">{tr('২৪ ঘণ্টা', '24 hours')}</span>}
-      {p.emergency && <span className="near-chip em">{tr('জরুরি বিভাগ', 'Emergency')}</span>}
+      {p.emergency && !p.viaHospital && <span className="near-chip em">{tr('জরুরি বিভাগ', 'Emergency')}</span>}
+      {p.viaHospital && <span className="near-chip hosp">{tr('হাসপাতাল · ব্লাড ব্যাংক জিজ্ঞেস করুন', 'Hospital · ask for the blood bank')}</span>}
     </span>
   );
 }
@@ -390,6 +414,9 @@ function NearbyList({
       <p className="near-src">
         {tr('তথ্য: OpenStreetMap · দূরত্ব সোজাসুজি · যাওয়ার আগে ফোন করে নিন', 'Data: OpenStreetMap · straight-line distance · call before you go')}
         {kind === 'hospital' ? tr(' · জরুরি অবস্থায় ৯৯৯', ' · in an emergency, 999') : ''}
+        {kind === 'blood' && places.some((p) => p.viaHospital)
+          ? tr(' · কাছে ব্লাড ব্যাংক কম তালিকাভুক্ত, তাই বড় হাসপাতালও দেখানো হলো', ' · few blood banks are mapped here, so large hospitals are included')
+          : ''}
       </p>
     </div>
   );

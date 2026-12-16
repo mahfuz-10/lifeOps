@@ -1,3 +1,4 @@
+import { vibrate } from '../lib/device';
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 
 type Tone = 'info' | 'ok' | 'warn' | 'danger';
@@ -16,6 +17,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback<Show>(
     (message, tone = 'info', action) => {
       const id = ++seq.current;
+      if (tone === 'warn' || tone === 'danger') vibrate([18, 40, 18]);
       setItems((list) => [...list.slice(-1), { id, message, tone, action }]);
       // an undo needs time to be noticed and reached
       setTimeout(() => dismiss(id), action ? 6000 : 3200);

@@ -12,6 +12,7 @@ import { celebrate } from '../lib/celebrate';
 import { shareOrCopy } from '../lib/device';
 import { tr } from '../lib/i18n';
 import { addToCalendar } from '../lib/remind';
+import { printPlan } from '../lib/print';
 import { useAttach } from '../state/attach';
 import { doneLabel, planView, type PlanView, type StepView } from '../state/derive';
 import { uid, useNow, useStore } from '../state/store';
@@ -399,16 +400,21 @@ export default function ActionPlan() {
               </button>
             </div>
 
-            {!fromNotice && (
-              <div className="row plan-manage">
-                <button className="reset-link" onClick={() => editPlan(plan.id)}>
-                  <Icon name="edit" size={16} /> {tr('প্ল্যান বদলান', 'Edit plan')}
-                </button>
-                <button className="reset-link" style={{ color: 'var(--ember-ink)' }} onClick={() => setRemoveOpen(true)}>
-                  <Icon name="trash" size={16} /> {tr('প্ল্যানটা মুছে ফেলুন', 'Delete this plan')}
-                </button>
-              </div>
-            )}
+            <div className="row plan-manage">
+              <button className="reset-link" onClick={() => printPlan(plan, state.docs, state.profile.name || undefined)}>
+                <Icon name="download" size={16} /> {tr('চেকলিস্ট প্রিন্ট / PDF', 'Print or save as PDF')}
+              </button>
+              {!fromNotice && (
+                <>
+                  <button className="reset-link" onClick={() => editPlan(plan.id)}>
+                    <Icon name="edit" size={16} /> {tr('প্ল্যান বদলান', 'Edit plan')}
+                  </button>
+                  <button className="reset-link" style={{ color: 'var(--ember-ink)' }} onClick={() => setRemoveOpen(true)}>
+                    <Icon name="trash" size={16} /> {tr('প্ল্যানটা মুছে ফেলুন', 'Delete this plan')}
+                  </button>
+                </>
+              )}
+            </div>
           </div>
           <div className="col-b sticky">
             {action && (

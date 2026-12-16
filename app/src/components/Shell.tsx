@@ -14,6 +14,7 @@ import { ProfileSheet, Settings, openSettings } from './Settings';
 import { AccountSheet, AvatarFace, openAccount } from './Account';
 import { displayName } from '../state/account';
 import { useOnline } from '../lib/nearby';
+import { vibrate } from '../lib/device';
 
 const tabs = (): { to: string; label: string; icon: IconName; match: (p: string) => boolean }[] => [
   { to: '/', label: tr('হোম', 'Home'), icon: 'home', match: (p) => p === '/' },
@@ -104,7 +105,7 @@ function BottomNav({ pathname }: { pathname: string }) {
   const item = (t: (typeof TABS)[number]) => {
     const on = t.match(pathname);
     return (
-      <Link to={t.to} className={on ? 'on' : undefined} aria-current={on ? 'page' : undefined}>
+      <Link to={t.to} className={on ? 'on' : undefined} aria-current={on ? 'page' : undefined} onClick={() => !on && vibrate(8)}>
         <Icon name={t.icon} />
         {t.label}
       </Link>
@@ -114,7 +115,7 @@ function BottomNav({ pathname }: { pathname: string }) {
     <nav className="nav" aria-label={tr('মূল মেনু', 'Main menu')}>
       {item(home)}
       {item(plans)}
-      <Link to="/sos" className="sos" aria-label={tr('জরুরি সাহায্য', 'Emergency help')}>
+      <Link to="/sos" className="sos" onClick={() => vibrate(30)} aria-label={tr('জরুরি সাহায্য', 'Emergency help')}>
         SOS
       </Link>
       {item(timeline)}

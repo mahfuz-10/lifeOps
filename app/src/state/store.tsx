@@ -22,6 +22,7 @@ export type Action =
   | { type: 'restorePlan'; plan: Plan; events: LifeEvent[] }
   | { type: 'addDoc'; id?: string; newId?: string; title?: string; format: string; fileName: string; hasFile?: boolean }
   | { type: 'removeDoc'; id: string }
+  | { type: 'setDocExpiry'; id: string; at?: number }
   | { type: 'completeStep'; planId: string; stepId: string }
   | { type: 'toggleReminders'; planId: string }
   | { type: 'toggleDonor' }
@@ -105,8 +106,10 @@ function reducer(s: State, a: Action): State {
       if (!doc) return s;
       // seeded slots stay as "missing"; papers the user added are removed entirely
       if (doc.kind === 'other') return { ...s, docs: s.docs.filter((d) => d.id !== a.id) };
-      return { ...s, docs: s.docs.map((d) => (d.id === a.id ? { ...d, addedAt: undefined, fileName: undefined, hasFile: undefined } : d)) };
+      return { ...s, docs: s.docs.map((d) => (d.id === a.id ? { ...d, addedAt: undefined, fileName: undefined, hasFile: undefined, expiresAt: undefined } : d)) };
     }
+    case 'setDocExpiry':
+      return { ...s, docs: s.docs.map((d) => (d.id === a.id ? { ...d, expiresAt: a.at } : d)) };
     case 'completeStep':
       return {
         ...s,
