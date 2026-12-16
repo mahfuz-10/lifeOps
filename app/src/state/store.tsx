@@ -18,6 +18,8 @@ export type Action =
   | { type: 'setDonor'; active?: boolean; lastDonated?: number }
   | { type: 'addPlan'; plan: Plan }
   | { type: 'removePlan'; id: string }
+  | { type: 'updatePlan'; plan: Plan }
+  | { type: 'restorePlan'; plan: Plan; events: LifeEvent[] }
   | { type: 'addDoc'; id?: string; newId?: string; title?: string; format: string; fileName: string; hasFile?: boolean }
   | { type: 'removeDoc'; id: string }
   | { type: 'completeStep'; planId: string; stepId: string }
@@ -70,6 +72,16 @@ function reducer(s: State, a: Action): State {
       };
     case 'removePlan':
       return { ...s, plans: s.plans.filter((p) => p.id !== a.id), events: s.events.filter((e) => e.planId !== a.id && e.deadlineOf !== a.id) };
+    case 'updatePlan':
+      return {
+        ...s,
+        plans: s.plans.map((p) => (p.id === a.plan.id ? a.plan : p)),
+        // the plan's own deadline entry follows its new date and name
+        events: s.events.map((e) => (e.deadlineOf === a.plan.id && e.type === 'deadline' ? { ...e, at: a.plan.deadline, title: a.plan.short } : e)),
+      };
+    case 'restorePlan':
+      if (s.plans.some((p) => p.id === a.plan.id)) return s;
+      return { ...s, plans: [...s.plans, a.plan], events: [...s.events, ...a.events.filter((e) => !s.events.some((x) => x.id === e.id))] };
     case 'welcome':
       return { ...s, welcomed: true };
     case 'notifSeen':
@@ -139,7 +151,8 @@ function load(): State {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as State;
-      if (parsed?.v === VERSION) return parsed;
+      const lists = [parsed?.plans, parsed?.docs, parsed?.events, parsed?.contacts, parsed?.hospitalPrep, parsed?.chat];
+      if (parsed?.v === VERSION && parsed.profile && lists.every(Array.isArray)) return parsed;
     }
   } catch {
     /* corrupted or blocked storage → start fresh */

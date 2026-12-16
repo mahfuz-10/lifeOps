@@ -57,7 +57,8 @@ export function alertsFor(s: State, now: number): Alert[] {
 
 const readFired = (): Record<string, number> => {
   try {
-    return JSON.parse(localStorage.getItem(FIRED) ?? '{}');
+    const v: unknown = JSON.parse(localStorage.getItem(FIRED) ?? '{}');
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, number>) : {};
   } catch {
     return {};
   }

@@ -19,7 +19,15 @@ function loadPrefs(): Prefs {
   const base: Prefs = { lang: 'en', theme: 'system', notify: false };
   try {
     const raw = localStorage.getItem(PREFS);
-    if (raw) return { ...base, ...(JSON.parse(raw) as Partial<Prefs>) };
+    const v = raw ? (JSON.parse(raw) as Partial<Prefs> | null) : null;
+    if (v && typeof v === 'object') {
+      // keep only values we understand, so a damaged entry can't break the app
+      return {
+        lang: v.lang === 'bn' || v.lang === 'en' ? v.lang : base.lang,
+        theme: v.theme === 'dark' || v.theme === 'light' || v.theme === 'system' ? v.theme : base.theme,
+        notify: typeof v.notify === 'boolean' ? v.notify : base.notify,
+      };
+    }
   } catch {
     /* blocked storage → defaults */
   }

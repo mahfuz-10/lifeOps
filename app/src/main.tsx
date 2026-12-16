@@ -28,10 +28,14 @@ import MapScreen from './screens/MapScreen';
 import Scan from './screens/Scan';
 import Timeline from './screens/Timeline';
 import Vault from './screens/Vault';
+import { Crash } from './components/Crash';
+// listen for the install prompt from the first moment
+import './lib/install';
 
 const router = createBrowserRouter([
   {
     element: <Shell />,
+    errorElement: <Crash />,
     children: [
       { path: '/', element: <Home /> },
       { path: '/scan', element: <Scan /> },

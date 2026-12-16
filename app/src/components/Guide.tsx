@@ -18,7 +18,8 @@ const TIPS_KEY = 'lifeops.tips';
 const TIPS_EVENT = 'lifeops:tips';
 const readTips = (): string[] => {
   try {
-    return JSON.parse(localStorage.getItem(TIPS_KEY) ?? '[]');
+    const v: unknown = JSON.parse(localStorage.getItem(TIPS_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
   } catch {
     return [];
   }

@@ -14,6 +14,7 @@ import { useToast } from './Toast';
 import { Switch } from './bits';
 import { initialOf } from '../state/seed';
 import { openAccount } from './Account';
+import { useInstall } from '../lib/install';
 import { displayName, modeLabel } from '../state/account';
 
 const SETTINGS = 'lifeops:settings';
@@ -187,6 +188,8 @@ export function Settings() {
             </div>
           </Group>
 
+          <InstallRow />
+
           <Group title={tr('রিমাইন্ডার', 'Reminders')}>
             <div className="glass" style={{ padding: '3px 0' }}>
               <Row icon="bell" tone="si" title={tr('ফোনে নোটিফিকেশন', 'Phone notifications')} sub={permText}>
@@ -333,5 +336,35 @@ export function ProfileSheet() {
         </button>
       </form>
     </Sheet>
+  );
+}
+
+/** Install as an app: a real prompt where the browser offers one, instructions on iPhone. */
+function InstallRow() {
+  const { state, install } = useInstall();
+  const toast = useToast();
+  if (state === 'installed' || state === 'unavailable') return null;
+  return (
+    <Group title={tr('অ্যাপ', 'App')}>
+      <div className="glass" style={{ padding: '3px 0' }}>
+        <Row
+          icon="download"
+          tone="sj"
+          title={tr('ফোনে LifeOps ইনস্টল করুন', 'Install LifeOps on this phone')}
+          sub={
+            state === 'ios'
+              ? tr('Safari-তে Share চেপে "Add to Home Screen" দিন', 'In Safari, tap Share, then "Add to Home Screen"')
+              : tr('হোম স্ক্রিনে আইকন, ইন্টারনেট ছাড়াও খোলে', 'An icon on your home screen; opens even offline')
+          }
+          onClick={
+            state === 'ready'
+              ? async () => {
+                  if (await install()) toast(tr('LifeOps ইনস্টল হলো', 'LifeOps is installed'), 'ok');
+                }
+              : undefined
+          }
+        />
+      </div>
+    </Group>
   );
 }

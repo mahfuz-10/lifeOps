@@ -187,9 +187,14 @@ export default function Timeline() {
         now={now}
         onClose={() => setDetail(null)}
         onRemove={(id) => {
+          const removed = state.events.find((x) => x.id === id);
           dispatch({ type: 'removeEvent', id });
           setDetail(null);
-          toast(tr('টাইমলাইন থেকে মুছে ফেলা হলো', 'Removed from your timeline'), 'info');
+          toast(
+            tr('টাইমলাইন থেকে মুছে ফেলা হলো', 'Removed from your timeline'),
+            'info',
+            removed && { label: tr('ফেরত আনুন', 'Undo'), run: () => dispatch({ type: 'addEvent', event: removed }) },
+          );
         }}
       />
       <AddSheet

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { Icon } from '../components/Icon';
 import { NoticeSheet } from '../components/Notice';
+import { editPlan } from '../components/PlanMaker';
 import { PageTip } from '../components/Guide';
 import { Sheet } from '../components/Sheet';
 import { useToast } from '../components/Toast';
@@ -399,9 +400,14 @@ export default function ActionPlan() {
             </div>
 
             {!fromNotice && (
-              <button className="reset-link" style={{ color: 'var(--ember-ink)' }} onClick={() => setRemoveOpen(true)}>
-                <Icon name="trash" size={16} /> {tr('প্ল্যানটা মুছে ফেলুন', 'Delete this plan')}
-              </button>
+              <div className="row plan-manage">
+                <button className="reset-link" onClick={() => editPlan(plan.id)}>
+                  <Icon name="edit" size={16} /> {tr('প্ল্যান বদলান', 'Edit plan')}
+                </button>
+                <button className="reset-link" style={{ color: 'var(--ember-ink)' }} onClick={() => setRemoveOpen(true)}>
+                  <Icon name="trash" size={16} /> {tr('প্ল্যানটা মুছে ফেলুন', 'Delete this plan')}
+                </button>
+              </div>
             )}
           </div>
           <div className="col-b sticky">
@@ -509,8 +515,13 @@ export default function ActionPlan() {
         <button
           className="btn be"
           onClick={() => {
+            const events = state.events.filter((e) => e.planId === plan.id || e.deadlineOf === plan.id);
+            const removed = plan;
             dispatch({ type: 'removePlan', id: plan.id });
-            toast(tr('প্ল্যান মুছে ফেলা হলো', 'Plan deleted'), 'info');
+            toast(tr('প্ল্যান মুছে ফেলা হলো', 'Plan deleted'), 'info', {
+              label: tr('ফেরত আনুন', 'Undo'),
+              run: () => dispatch({ type: 'restorePlan', plan: removed, events }),
+            });
             navigate('/plans', { replace: true });
           }}
         >

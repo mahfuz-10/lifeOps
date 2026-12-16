@@ -13,6 +13,7 @@ import { PlanMaker } from './PlanMaker';
 import { ProfileSheet, Settings, openSettings } from './Settings';
 import { AccountSheet, AvatarFace, openAccount } from './Account';
 import { displayName } from '../state/account';
+import { useOnline } from '../lib/nearby';
 
 const tabs = (): { to: string; label: string; icon: IconName; match: (p: string) => boolean }[] => [
   { to: '/', label: tr('হোম', 'Home'), icon: 'home', match: (p) => p === '/' },
@@ -55,6 +56,7 @@ function AppShell() {
 
   useSpotlight();
   useReminders();
+  const online = useOnline();
 
   return (
     <div className={`app${crisis ? ' is-crisis' : ''}`}>
@@ -62,6 +64,12 @@ function AppShell() {
         {tr('মূল অংশে যান', 'Skip to content')}
       </a>
       <Aurora crisis={crisis} />
+      {!online && (
+        <div className="offline-pill" role="status">
+          <span className="dot" aria-hidden="true" />
+          <span className="txt">{tr('অফলাইন · তথ্য আর ৯৯৯ চলবে', 'Offline · your data and 999 still work')}</span>
+        </div>
+      )}
       {!crisis && <Sidebar pathname={pathname} />}
       <main className="main" id="main">
         <Outlet />

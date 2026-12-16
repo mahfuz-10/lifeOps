@@ -995,3 +995,109 @@ button.avatar {
     margin-top: max(180px, calc(56vh - 170px));
   }
 }
+
+/* ---- crash screen ---- */
+.crash {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px 24px;
+  text-align: center;
+  background: var(--night);
+  color: var(--ink);
+}
+.crash h1 {
+  font-size: 22px;
+  margin: 8px 0 0;
+}
+.crash p {
+  color: var(--ink-2);
+  margin: 0;
+}
+.crash-actions {
+  width: min(360px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* ---- toast with an action (Undo) ---- */
+.toast.has-action {
+  pointer-events: auto;
+  width: 100%;
+  padding-right: 8px;
+}
+.toast-act {
+  flex: none;
+  background: rgba(var(--fg), 0.1);
+  border: 0;
+  color: var(--jade);
+  font: inherit;
+  font-weight: 800;
+  padding: 7px 12px;
+  border-radius: 11px;
+}
+.toast-act:hover {
+  background: rgba(var(--fg), 0.16);
+}
+
+.plan-manage {
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.step-n.done {
+  background: var(--jade);
+  color: var(--night);
+}
+
+/* ---- offline notice ---- */
+.offline-pill {
+  position: fixed;
+  top: calc(10px + var(--safe-t));
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  max-width: calc(100% - 32px);
+  white-space: nowrap;
+  color: var(--ink);
+  background: rgba(22, 25, 46, 0.92);
+  border: 1px solid rgba(var(--fg), 0.14);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  animation: rise 360ms var(--ease) both;
+}
+.offline-pill .txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 719px) {
+  .offline-pill {
+    top: calc(64px + var(--safe-t));
+  }
+}
+.offline-pill .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--saffron);
+  box-shadow: 0 0 10px var(--saffron);
+}
+:root[data-theme='light']:not([data-mode='crisis']) .offline-pill {
+  background: rgba(255, 255, 255, 0.95);
+}

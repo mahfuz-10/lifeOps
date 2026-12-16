@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { addDays, bn } from '../lib/bn';
 import { tr } from '../lib/i18n';
@@ -13,8 +13,11 @@ const EVENT = 'lifeops:newplan';
 export type TemplateId = 'admission' | 'passport' | 'license' | 'job' | 'blank';
 
 /** Open the plan maker from anywhere, optionally with a template or a title. */
-export const openPlanMaker = (opts: { template?: TemplateId; title?: string } = {}) =>
+export const openPlanMaker = (opts: { template?: TemplateId; title?: string; editId?: string } = {}) =>
   window.dispatchEvent(new CustomEvent(EVENT, { detail: opts }));
+
+/** Change a plan's name, date, fee or steps. Finished steps stay finished. */
+export const editPlan = (id: string) => openPlanMaker({ editId: id });
 
 interface Template {
   id: TemplateId;
@@ -97,7 +100,11 @@ export function PlanMaker() {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(() => isoDate(addDays(now, 14).getTime()));
   const [fee, setFee] = useState('');
-  const [steps, setSteps] = useState<{ title: string; docs?: string[] }[]>([{ title: '' }]);
+  const [steps, setSteps] = useState<{ title: string; docs?: string[]; id?: string }[]>([{ title: '' }]);
+  const [editing, setEditing] = useState<Plan | null>(null);
+
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const apply = (id: TemplateId, keepTitle?: string) => {
     const t = templates().find((x) => x.id === id)!;
@@ -108,7 +115,18 @@ export function PlanMaker() {
 
   useEffect(() => {
     const on = (e: Event) => {
-      const d = (e as CustomEvent<{ template?: TemplateId; title?: string }>).detail ?? {};
+      const d = (e as CustomEvent<{ template?: TemplateId; title?: string; editId?: string }>).detail ?? {};
+      const plan = d.editId ? stateRef.current.plans.find((p) => p.id === d.editId) : undefined;
+      if (plan) {
+        setEditing(plan);
+        setTitle(plan.title);
+        setDate(isoDate(plan.deadline));
+        setFee(plan.fee ? String(plan.fee) : '');
+        setSteps(plan.steps.map((st) => ({ title: st.title, docs: st.docs, id: st.id })));
+        setOpen(true);
+        return;
+      }
+      setEditing(null);
       apply(d.template ?? 'blank', d.title);
       setDate(isoDate(addDays(Date.now(), 14).getTime()));
       setFee('');
@@ -125,6 +143,29 @@ export function PlanMaker() {
     if (!list.length) return toast(tr('অন্তত একটা ধাপ লিখুন', 'Add at least one step'), 'warn');
     const [y, m, d] = date.split('-').map(Number);
     const deadline = new Date(y, m - 1, d, 23, 59).getTime();
+    if (editing) {
+      const old = new Map(editing.steps.map((st) => [st.id, st]));
+      const used = new Set(list.map((st) => st.id).filter(Boolean));
+      const plan: Plan = {
+        ...editing,
+        title: title.trim(),
+        short: title.trim(),
+        label: title.trim(),
+        deadline,
+        fee: Number(fee.replace(/[^\d]/g, '')) || 0,
+        steps: list.map((st): PlanStep => {
+          const was = st.id ? old.get(st.id) : undefined;
+          if (was) return { ...was, title: st.title };
+          let id = uid();
+          while (used.has(id)) id = uid();
+          return { id, title: st.title, docs: st.docs };
+        }),
+      };
+      dispatch({ type: 'updatePlan', plan });
+      setOpen(false);
+      toast(tr('প্ল্যান আপডেট হলো', 'Plan updated'), 'ok');
+      return;
+    }
     const t = templates().find((x) => x.id === tpl)!;
     const known = new Set(state.docs.map((x) => x.id));
     const plan: Plan = {
@@ -152,8 +193,9 @@ export function PlanMaker() {
   const updStep = (i: number, v: string) => setSteps((all) => all.map((s, n) => (n === i ? { ...s, title: v } : s)));
 
   return (
-    <Sheet open={open} onClose={() => setOpen(false)} title={tr('নতুন প্ল্যান', 'New plan')}>
+    <Sheet open={open} onClose={() => setOpen(false)} title={editing ? tr('প্ল্যান বদলান', 'Edit plan') : tr('নতুন প্ল্যান', 'New plan')}>
       <form className="col" style={{ gap: 14 }} onSubmit={submit}>
+        {!editing && (
         <div className="field">
           <span>{tr('শুরু করুন', 'Start from')}</span>
           <div className="tpl-row" role="radiogroup" aria-label={tr('টেমপ্লেট', 'Template')}>
@@ -164,6 +206,7 @@ export function PlanMaker() {
             ))}
           </div>
         </div>
+        )}
         <label className="field">
           <span>{tr('কী কাজ', 'What is it')}</span>
           <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr('যেমন: জন্ম নিবন্ধন সংশোধন', 'e.g. Birth certificate correction')} data-autofocus />
@@ -171,7 +214,7 @@ export function PlanMaker() {
         <div className="row" style={{ gap: 10 }}>
           <label className="field grow">
             <span>{tr('শেষ তারিখ', 'Last date')}</span>
-            <input className="input" type="date" value={date} min={isoDate(now)} onChange={(e) => setDate(e.target.value)} required />
+            <input className="input" type="date" value={date} min={editing ? undefined : isoDate(now)} onChange={(e) => setDate(e.target.value)} required />
           </label>
           <label className="field grow">
             <span>{tr('ফি (টাকা, থাকলে)', 'Fee (৳, if any)')}</span>
@@ -182,8 +225,8 @@ export function PlanMaker() {
           <span>{tr('ধাপগুলো', 'Steps')}</span>
           <ol className="col step-inputs" style={{ gap: 8 }}>
             {steps.map((s, i) => (
-              <li key={i} className="row" style={{ gap: 8 }}>
-                <span className="step-n">{bn(i + 1)}</span>
+              <li key={s.id ?? `n${i}`} className="row" style={{ gap: 8 }}>
+                <span className={`step-n${s.id && editing?.steps.find((x) => x.id === s.id)?.doneAt ? ' done' : ''}`}>{bn(i + 1)}</span>
                 <input
                   className="input grow"
                   value={s.title}
@@ -212,7 +255,7 @@ export function PlanMaker() {
           )}
         </p>
         <button className="btn bp" type="submit">
-          <Icon name="check" stroke={2.5} /> {tr('প্ল্যান তৈরি করুন', 'Create plan')}
+          <Icon name="check" stroke={2.5} /> {editing ? tr('পরিবর্তন রাখুন', 'Save changes') : tr('প্ল্যান তৈরি করুন', 'Create plan')}
         </button>
       </form>
     </Sheet>
