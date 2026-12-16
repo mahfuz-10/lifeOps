@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { Icon, type IconName } from '../components/Icon';
 import { NoticePaper } from '../components/Notice';
 import { SectionHead, TopBar, useBack } from '../components/bits';
@@ -9,22 +9,34 @@ import { openPlanMaker } from '../components/PlanMaker';
 import { samplePlan } from '../state/seed';
 import { prefersReducedMotion } from '../lib/device';
 import { useNow, useStore } from '../state/store';
+import { peekPendingNotice, setPendingNotice } from '../lib/notice';
+import { pickFile } from '../lib/device';
+import ReadScan from './ReadScan';
 
 /* The read → understand → verify sequence, as milestones in ms. */
 const MILESTONES = [500, 1100, 1700, 2300, 2900, 3800, 4300, 6200];
 const PCT = [6, 18, 30, 42, 52, 60, 68, 84, 100];
 
 export default function Scan() {
+  const [file, setFile] = useState(() => peekPendingNotice());
+  useEffect(() => () => setPendingNotice(null), []);
+  const pick = async (camera: boolean) => {
+    const f = await pickFile(camera ? { accept: 'image/*', capture: 'environment' } : { accept: 'application/pdf,image/*' });
+    if (f) setFile(f.file);
+  };
+  return file ? <ReadScan key={file.name + file.size + file.lastModified} file={file} onPick={pick} /> : <SampleScan onPick={pick} />;
+}
+
+/** No file: the sample notice shows how reading works. */
+function SampleScan({ onPick }: { onPick: (camera: boolean) => void }) {
   const { state } = useStore();
   const now = useNow();
   const navigate = useNavigate();
-  const location = useLocation();
   const close = useBack('/');
   // demo: the sample plan in the store · own data: a preview with the sample notice
   const inStore = state.plans.find((p) => p.notice);
   const [preview] = useState(() => samplePlan());
   const plan = inStore ?? preview;
-  const fileName = (location.state as { fileName?: string } | null)?.fileName;
 
   const [stage, setStage] = useState(0);
   useEffect(() => {
@@ -80,7 +92,7 @@ export default function Scan() {
   const PHASES = [tr('পড়া', 'Read'), tr('বোঝা', 'Understand'), tr('যাচাই', 'Verify')];
   const goPlan = () => {
     if (inStore) navigate(`/plan/${inStore.id}`, { replace: true });
-    else openPlanMaker({ template: 'admission', title: fileName?.replace(/\.[a-z0-9]+$/i, '') });
+    else openPlanMaker({ template: 'admission' });
   };
   const goLabel = inStore ? tr('প্ল্যান দেখুন', 'View plan') : tr('নিজের প্ল্যান বানান', 'Make my plan');
 
@@ -112,17 +124,22 @@ export default function Scan() {
             )}
           </h1>
           <div className="mut" style={{ fontSize: 14.5, marginTop: 6, overflowWrap: 'anywhere' }}>
-            {fileName ?? 'Admission_Notice.pdf'} · {tr('৪ পাতা · বাংলা', '4 pages · Bangla')}
+            Admission_Notice.pdf · {tr('৪ পাতা · বাংলা', '4 pages · Bangla')}
           </div>
-          {(fileName || !inStore) && (
+          {!inStore && (
             <div className="row sm demo-flag">
               <Icon name="info" size={15} />{' '}
-              {tr(
-                'প্রিভিউ: AI দিয়ে নোটিশ পড়া পরের আপডেটে আসছে। এখন একটা নমুনা নোটিশ দিয়ে দেখানো হচ্ছে কীভাবে কাজ করবে।',
-                'Preview: automatic notice reading arrives in the next update. For now, a sample notice shows how it will work.',
-              )}
+              {tr('এটা একটা নমুনা নোটিশ। নিজের নোটিশের ছবি বা PDF দিলে AI পড়ে প্ল্যান বানিয়ে দেবে।', 'This is a sample notice. Add a photo or PDF of your own notice and AI will read it into a plan.')}
             </div>
           )}
+          <div className="row scan-own" style={{ gap: 8, marginTop: 12 }}>
+            <button className="btn bg sm" onClick={() => onPick(false)}>
+              <Icon name="upload" size={18} /> {tr('নিজের নোটিশ দিন', 'Read my notice')}
+            </button>
+            <button className="btn bg sm" onClick={() => onPick(true)}>
+              <Icon name="camera" size={18} /> {tr('ছবি তুলুন', 'Take a photo')}
+            </button>
+          </div>
         </div>
 
         <div className="split scan-split">

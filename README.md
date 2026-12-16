@@ -25,4 +25,10 @@ Everything stays on the device: profile, plans and vault files live in the brows
 
 ## Status
 
-Phase 1 is complete: onboarding, guest mode, own plans with templates, real vault files, reminders and calendar export, paper expiry reminders, printable plan checklists (PDF), undo and plan editing, install and offline support, light and dark themes, English and Bangla, and account backup and restore. SOS lists the nearest real hospitals, blood banks, pharmacies, police and fire stations anywhere in Bangladesh (OpenStreetMap, with Google Maps), using the phone's location or the area in the profile. Notice reading with AI, sign-in and sync, and the LifeOps donor network come next.
+Phase 1 is complete: onboarding, guest mode, own plans with templates, real vault files, reminders and calendar export, paper expiry reminders, printable plan checklists (PDF), undo and plan editing, install and offline support, light and dark themes, English and Bangla, and account backup and restore. SOS lists the nearest real hospitals, blood banks, pharmacies, police and fire stations anywhere in Bangladesh (OpenStreetMap, with Google Maps), using the phone's location or the area in the profile. Phase 2 has started: AI notice reading. A photo or PDF of a notice goes to a small server endpoint (/api/notice), which asks Claude to read it and returns a plan (deadline, fee, papers, steps, other dates, who can apply, and what to double-check). Sign-in and sync, and the LifeOps donor network come next.
+
+### Turning on AI notice reading
+
+1. Copy app/.env.example to app/.env.local and set ANTHROPIC_API_KEY.
+2. Run npm run build and npm run preview (or npm run dev). The same endpoint runs on Vercel from app/api/notice.ts; set ANTHROPIC_API_KEY in the Vercel project settings.
+3. Without a key the app says so plainly and offers to make the plan by hand. LIFEOPS_NOTICE_MOCK=1 returns a sample answer for testing.

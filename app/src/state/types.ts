@@ -31,6 +31,10 @@ export interface PlanStep {
   /** the step cannot start before this time (e.g. admit card release) */
   availableFrom?: number;
   pendingNote?: string;
+  /** papers the step needs that have no vault slot (e.g. "Birth certificate") */
+  bring?: string[];
+  /** one helpful sentence from the notice */
+  detail?: string;
 }
 
 export type SourceRef = { kind: 'notice'; page: number } | { kind: 'ai'; page: number };
@@ -52,6 +56,17 @@ export interface Plan {
   reminders: boolean;
   steps: PlanStep[];
   eligibility: { label: string; source: SourceRef }[];
+  /** the plan was read from the user's own notice by AI */
+  read?: {
+    fileName: string;
+    pages: number;
+    at: number;
+    authority?: string;
+    /** who can apply, with the notice page: for the user to check, not verified */
+    requirements: { label: string; page?: number }[];
+    /** things the reader could not make out or the user must double-check */
+    warnings: string[];
+  };
 }
 
 export type EventType = 'deadline' | 'reminder' | 'appointment' | 'good';

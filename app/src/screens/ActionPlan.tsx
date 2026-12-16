@@ -192,7 +192,16 @@ export default function ActionPlan() {
             )}
           </h1>
           <div className="row" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-            {plan.source ? (
+            {plan.read ? (
+              <>
+                <span className="tag ti">
+                  <Icon name="sparkle" size={13} /> {tr('আপনার নোটিশ থেকে AI পড়েছে', 'Read from your notice by AI')}
+                </span>
+                <span className="sm mut">
+                  {[plan.read.authority, plan.source?.site].filter(Boolean).join(' · ') || plan.read.fileName}
+                </span>
+              </>
+            ) : plan.source ? (
               <>
                 <button className="tag tj" onClick={() => setNotice(1)}>
                   <Icon name="check" size={13} stroke={3} /> {tr('অফিসিয়াল সাইটে মিলেছে', 'Matches the official site')}
@@ -283,6 +292,48 @@ export default function ActionPlan() {
                 <div className="sm mut" style={{ marginTop: 4 }}>
                   {tr('AI অনুমান মানে: নিশ্চিত হতে নোটিশের ২ নম্বর পাতা দেখুন।', 'AI estimate: check page 2 of the notice to be sure.')}
                 </div>
+              </section>
+            )}
+
+            {plan.read && (plan.read.requirements.length > 0 || plan.read.warnings.length > 0) && (
+              <section className="glass" style={{ padding: 16 }} aria-label={tr('কারা আবেদন করতে পারবে', 'Who can apply')}>
+                {plan.read.requirements.length > 0 && (
+                  <>
+                    <div className="row" style={{ gap: 12 }}>
+                      <span className="sq si">
+                        <Icon name="users" size={20} />
+                      </span>
+                      <div>
+                        <div className="t1">{tr('কারা আবেদন করতে পারবে', 'Who can apply')}</div>
+                        <div className="t2">{tr('নিজের তথ্যের সাথে মিলিয়ে নিন', 'Check these against your own details')}</div>
+                      </div>
+                    </div>
+                    <div className="dv" style={{ margin: '14px 0 4px' }} />
+                    {plan.read.requirements.map((e) => (
+                      <div key={e.label} className="row between" style={{ padding: '8px 0', gap: 8, alignItems: 'flex-start' }}>
+                        <span style={{ fontSize: 14.5 }}>{e.label}</span>
+                        {e.page && (
+                          <span className="tag tn" style={{ flex: 'none' }}>
+                            {tr('পৃ.', 'p.')} {bn(e.page)}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </>
+                )}
+                {plan.read.warnings.length > 0 && (
+                  <div className="read-warn" style={{ marginTop: plan.read.requirements.length ? 12 : 0, borderRadius: 14 }}>
+                    <div className="row" style={{ gap: 8 }}>
+                      <Icon name="info" size={18} />
+                      <b>{tr('মিলিয়ে নিন', 'Please double-check')}</b>
+                    </div>
+                    <ul>
+                      {plan.read.warnings.map((w) => (
+                        <li key={w}>{w}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </section>
             )}
 
@@ -496,10 +547,15 @@ export default function ActionPlan() {
                 <div>
                   <div className="t1">{tr('নোটিশ থেকে প্রশ্ন-উত্তর', 'Questions about your notice')}</div>
                   <div className="t2" style={{ lineHeight: 1.5 }}>
-                    {tr(
-                      'AI দিয়ে নোটিশ পড়া চালু হলে এখানে আপনার নোটিশ নিয়ে প্রশ্ন করতে পারবেন, প্রতিটা উত্তরের পাশে পাতার নম্বরসহ।',
-                      'Once notice reading with AI is switched on, you can ask about your notice here, with the page number next to every answer.',
-                    )}
+                    {plan.read
+                      ? tr(
+                          'শিগগিরই: এই নোটিশ নিয়ে প্রশ্ন করতে পারবেন, প্রতিটা উত্তরের পাশে পাতার নম্বরসহ। উপরের ধাপ আর শর্তগুলো নোটিশ থেকেই নেওয়া।',
+                          'Coming soon: ask anything about this notice, with the page number next to every answer. The steps and conditions above already come from it.',
+                        )
+                      : tr(
+                          'নিজের নোটিশের ছবি বা PDF দিলে AI পড়ে প্ল্যান বানাবে। তখন এখানে নোটিশ নিয়ে প্রশ্নও করা যাবে।',
+                          'Add a photo or PDF of your notice and AI reads it into a plan. Questions about the notice will come here too.',
+                        )}
                   </div>
                 </div>
               </section>
@@ -554,6 +610,13 @@ function CurrentStep({ s, v, now, onAdd }: { s: StepView; v: PlanView; now: numb
           </span>
         </div>
         <div className="step-title">{s.title}</div>
+        {s.detail && <p className="sm step-detail">{s.detail}</p>}
+        {s.bring && s.bring.length > 0 && (
+          <p className="sm step-note">
+            {tr('আরও লাগবে: ', 'Also needed: ')}
+            {s.bring.join(', ')}
+          </p>
+        )}
         {s.papers.length > 0 && (
           <ul className="papers" aria-label={tr('যে কাগজ লাগবে', 'Papers needed')}>
             {s.papers.map((p) => (

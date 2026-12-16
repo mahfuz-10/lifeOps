@@ -1360,3 +1360,156 @@ button.avatar {
     display: none !important;
   }
 }
+
+/* ---------- reading the user's own notice ---------- */
+.read-file {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 22px;
+}
+.read-file img {
+  display: block;
+  width: 100%;
+  max-height: 46vh;
+  object-fit: contain;
+  background: #0b0c16;
+}
+.read-pdf {
+  height: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--iris-ink, var(--ink-2));
+  background: radial-gradient(circle at 50% 40%, rgba(139, 123, 255, 0.18), transparent 70%);
+}
+.read-pdf b {
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  color: var(--ink-2);
+}
+.read-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #2ef2c0, #8b7bff, transparent);
+  box-shadow: 0 0 18px 4px rgba(46, 242, 192, 0.45);
+  animation: read-beam 2.4s ease-in-out infinite alternate;
+}
+@keyframes read-beam {
+  from {
+    top: 2%;
+  }
+  to {
+    top: calc(100% - 70px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .read-beam {
+    animation: none;
+    top: 50%;
+  }
+}
+.read-cap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid rgba(var(--fg), 0.08);
+}
+.read-cap .t1,
+.read-cap .t2 {
+  display: block;
+}
+.read-cap .ell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.read-privacy {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: 10px;
+  line-height: 1.45;
+}
+.read-privacy svg {
+  flex: none;
+  margin-top: 2px;
+}
+.read-msg {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px;
+}
+.read-head {
+  padding: 14px 16px;
+}
+.read-head .t1 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.read-steps {
+  list-style: none;
+  margin: 0;
+  padding: 6px 16px;
+}
+.read-steps li {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(var(--fg), 0.07);
+}
+.read-steps li:first-child {
+  border-top: 0;
+}
+.read-steps .t1,
+.read-steps .t2 {
+  display: block;
+}
+.read-no {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--jade-ink);
+  background: rgba(46, 242, 192, 0.12);
+}
+.read-warn {
+  padding: 14px 16px;
+  color: var(--saffron-ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 193, 94, 0.3);
+}
+.read-warn ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.near-skel.line {
+  height: 12px;
+  border-radius: 6px;
+  margin: 3px 0;
+}
+.near-skel.line.short {
+  width: 55%;
+}
+.scan-own .btn {
+  flex: 1;
+}
+.step-detail {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  line-height: 1.5;
+}

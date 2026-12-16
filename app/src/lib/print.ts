@@ -48,14 +48,19 @@ export function printPlan(plan: Plan, docs: VaultDoc[], owner?: string): void {
     const body = el('div', 'pr-body');
     body.append(el('div', 'pr-step', `${bn(i + 1)}. ${s.title}`));
     if (s.doneAt) body.append(el('div', 'pr-sub', tr(`শেষ হয়েছে ${fullDate(s.doneAt)}`, `Done ${fullDate(s.doneAt)}`)));
+    else if (s.detail) body.append(el('div', 'pr-sub', s.detail));
     else if (s.doIt && s.doIt !== s.title) body.append(el('div', 'pr-sub', s.doIt));
     const need = (s.docs ?? []).map((id) => docs.find((d) => d.id === id)).filter((d): d is VaultDoc => !!d);
-    if (need.length) {
+    const items = [
+      ...need.map((d) => ({ text: `${d.title}${d.addedAt ? '' : tr(' (নেই)', ' (missing)')}`, cls: d.addedAt ? 'have' : 'miss' })),
+      ...(s.bring ?? []).map((t) => ({ text: t, cls: '' })),
+    ];
+    if (items.length) {
       const row = el('div', 'pr-docs');
       row.append(el('span', '', tr('সাথে রাখুন: ', 'Bring: ')));
-      need.forEach((d, j) => {
-        row.append(el('span', d.addedAt ? 'have' : 'miss', `${d.title}${d.addedAt ? '' : tr(' (নেই)', ' (missing)')}`));
-        if (j < need.length - 1) row.append(document.createTextNode(', '));
+      items.forEach((it, j) => {
+        row.append(el('span', it.cls, it.text));
+        if (j < items.length - 1) row.append(document.createTextNode(', '));
       });
       body.append(row);
     }

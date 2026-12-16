@@ -1,12 +1,17 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { noticeApi } from './server/vitePlugin';
 
 // LifeOps v2 · Shapla Aurora
 // The service worker precaches the whole app (fonts included), so the crisis
 // screens and the Medical ID still open without a connection.
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // server-only secrets from .env.local (ANTHROPIC_API_KEY); never exposed to the app bundle
+  for (const [k, v] of Object.entries(loadEnv(mode, process.cwd(), 'ANTHROPIC_'))) process.env[k] ??= v;
+  return {
   plugins: [
+    noticeApi(),
     react(),
     VitePWA({
       registerType: 'autoUpdate',
@@ -33,10 +38,12 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
         importScripts: ['sw-notify.js'],
       },
     }),
   ],
   server: { port: 5173 },
   preview: { port: 4173 },
+  };
 });

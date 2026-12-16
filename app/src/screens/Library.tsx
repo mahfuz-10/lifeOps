@@ -8,6 +8,7 @@ import { useToast } from '../components/Toast';
 import { Mini, SectionHead, TopBar } from '../components/bits';
 import { bn, clock, dayMonthShort, fullDate } from '../lib/bn';
 import { pickFile } from '../lib/device';
+import { setPendingNotice } from '../lib/notice';
 import { tr } from '../lib/i18n';
 import { doneLabel, planView, upcoming } from '../state/derive';
 import { guides } from '../state/guides';
@@ -48,7 +49,9 @@ export default function Library() {
 
   const fromFile = async (camera: boolean) => {
     const f = await pickFile(camera ? { accept: 'image/*', capture: 'environment' } : { accept: 'application/pdf,image/*' });
-    if (f) navigate('/scan', { state: { fileName: f.name } });
+    if (!f) return;
+    setPendingNotice(f.file);
+    navigate('/scan', { state: { fileName: f.name } });
   };
   const fromTemplate = (id: TemplateId) => {
     closeStart();
