@@ -37,6 +37,7 @@ const router = createBrowserRouter([
       { path: '/vault', lazy: () => import('./screens/Vault').then((m) => ({ Component: m.default })) },
       { path: '/sos', lazy: () => import('./screens/Crisis').then((m) => ({ Component: m.default })) },
       { path: '/sos/map/:kind?', lazy: () => import('./screens/MapScreen').then((m) => ({ Component: m.default })) },
+      { path: '/privacy', lazy: () => import('./screens/Privacy').then((m) => ({ Component: m.default })) },
       { path: '/sos/blood', lazy: () => import('./screens/Blood').then((m) => ({ Component: m.default })) },
       { path: '*', element: <Navigate to="/" replace /> },
     ],

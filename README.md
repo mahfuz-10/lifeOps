@@ -34,6 +34,14 @@ Phase 1 is complete: onboarding, guest mode, own plans with templates, real vaul
 3. Without a key the app says so plainly and offers to make the plan by hand. LIFEOPS_NOTICE_MOCK=1 returns a sample answer for testing.
 4. Each device (IP) can read 15 notices and ask 60 questions a day, and the server 500 calls in all (LIFEOPS_LIMIT_NOTICE, LIFEOPS_LIMIT_ASK, LIFEOPS_LIMIT_TOTAL). Before going public, also set a spend limit in the Anthropic Console.
 
+### Putting it online (Vercel)
+
+app/vercel.json is ready: set the project root to app, add ANTHROPIC_API_KEY in the project settings and deploy. HTTPS also makes "Install app" work on phones.
+
+- A Vercel function accepts at most 4.5 MB per request. Photos are shrunk to fit; a PDF over about 3 MB is refused with a clear message.
+- The daily limits count per server instance there, so also set a monthly spend limit in the Anthropic Console.
+- The privacy page is at /privacy (Settings → Privacy).
+
 ### Tests
 
 npm test runs the unit tests (Vitest): reading a notice into a plan, dates, paper expiry, plan progress and the daily limits. On Windows, run it from a path with an upper-case drive letter (D:\…, not d:\…), or Vitest loads itself twice and finds no tests.

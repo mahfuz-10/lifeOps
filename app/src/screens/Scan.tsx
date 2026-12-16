@@ -104,13 +104,13 @@ function PasteSheet({ open, onClose, onRead }: { open: boolean; onClose: () => v
         rows={8}
         data-autofocus
       />
-      <div className="row" style={{ gap: 8, marginTop: 12 }}>
+      <div className="row paste-actions" style={{ gap: 8, marginTop: 12 }}>
         {'clipboard' in navigator && 'readText' in navigator.clipboard && (
           <button className="btn bg" onClick={() => void fromClipboard()}>
             {tr('কপি করা লেখা আনুন', 'Paste copied text')}
           </button>
         )}
-        <button className="btn bp" style={{ flex: 1 }} disabled={!ok} onClick={() => onRead(text.trim())}>
+        <button className="btn bp" disabled={!ok} onClick={() => onRead(text.trim())}>
           <Icon name="sparkle" size={18} /> {tr('পড়ুন', 'Read it')}
         </button>
       </div>

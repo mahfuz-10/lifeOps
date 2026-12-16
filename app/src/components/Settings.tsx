@@ -127,6 +127,8 @@ export function Settings() {
 
   const doConfirm = async () => {
     await clearFiles();
+    // notices waiting for the internet had their files in there
+    localStorage.removeItem('lifeops.queue');
     if (confirm === 'demo') {
       dispatch({ type: 'loadDemo' });
       toast(tr('ডেমো চালু হলো', 'Demo loaded'), 'ok');
@@ -265,7 +267,10 @@ export function Settings() {
           </Group>
 
           <p className="sm mut set-foot">
-            <Icon name="lock" size={15} /> {tr('আপনার সব তথ্য শুধু এই ডিভাইসে থাকে। কোথাও পাঠানো হয় না।', 'Everything stays on this device. Nothing is sent anywhere.')}
+            <Icon name="lock" size={15} /> {tr('আপনার তথ্য শুধু এই ডিভাইসে থাকে। শুধু যে নোটিশ আপনি পড়াতে দেন, সেটা AI-তে যায়।', 'Your data stays on this device. Only a notice you choose to have read goes to the AI.')}{' '}
+            <button className="link-btn" onClick={() => { close(); navigate('/privacy'); }}>
+              {tr('গোপনীয়তা', 'Privacy')}
+            </button>
           </p>
         </div>
       )}

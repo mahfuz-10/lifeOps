@@ -70,6 +70,8 @@ export function sourceName(src: Source): string {
 /* ---------- preparing the files ---------- */
 
 const MAX_SIDE = 2200;
+/** bytes of files per request, before base64 */
+const SEND_BUDGET = 3_000_000;
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
 const toBase64 = (blob: Blob): Promise<string> =>
@@ -169,15 +171,23 @@ export async function prepareSource(src: Source): Promise<Prepared[]> {
       return [{ blob: src.file, mediaType: 'application/pdf' }];
     case 'text':
       return [{ blob: new Blob([src.text], { type: 'text/plain;charset=utf-8' }), mediaType: 'text/plain' }];
-    case 'pages':
-      return Promise.all(
-        src.pages.map(async (p): Promise<Prepared> => {
-          const out = await renderPage(p, src.clearer);
-          if (out) return { blob: out, mediaType: 'image/jpeg' };
-          if (IMAGE_TYPES.has(p.file.type)) return { blob: p.file, mediaType: p.file.type as MediaType };
-          throw badFile();
-        }),
-      );
+    case 'pages': {
+      // hosts cap a request at a few MB (Vercel: 4.5 MB), and base64 adds a third:
+      // step the photos down until they all fit, sharp enough to read at every step
+      let out: Prepared[] = [];
+      for (const [side, q] of [[MAX_SIDE, 0.88], [1800, 0.82], [1500, 0.78], [1200, 0.74]] as const) {
+        out = await Promise.all(
+          src.pages.map(async (p): Promise<Prepared> => {
+            const blob = await renderPage(p, src.clearer, side, q);
+            if (blob) return { blob, mediaType: 'image/jpeg' };
+            if (IMAGE_TYPES.has(p.file.type)) return { blob: p.file, mediaType: p.file.type as MediaType };
+            throw badFile();
+          }),
+        );
+        if (out.reduce((n, f) => n + f.blob.size, 0) <= SEND_BUDGET) break;
+      }
+      return out;
+    }
   }
 }
 
@@ -243,7 +253,11 @@ async function post<T extends { ok: true } | { ok: false; error: string }>(url: 
   } catch {
     /* not JSON: e.g. a static host with no /api */
   }
-  if (!out) throw new NoticeError(res.status === 404 ? 'not_configured' : 'failed', (res.status === 404 ? MESSAGES.not_configured : MESSAGES.failed)());
+  if (!out) {
+    // not our JSON: a static host with no /api (404), or the host refusing a large body (413)
+    const code = res.status === 404 ? 'not_configured' : res.status === 413 ? 'too_large' : 'failed';
+    throw new NoticeError(code, MESSAGES[code]());
+  }
   if (!out.ok) throw new NoticeError(out.error, (MESSAGES[out.error] ?? MESSAGES.failed)());
   return out as Extract<T, { ok: true }>;
 }
