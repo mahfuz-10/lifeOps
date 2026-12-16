@@ -60,7 +60,7 @@ function AppShell() {
   const online = useOnline();
 
   return (
-    <div className={`app${crisis ? ' is-crisis' : ''}`}>
+    <div className={`app${crisis ? ' is-crisis' : ''}${online ? '' : ' is-offline'}`}>
       <a className="skip" href="#main">
         {tr('মূল অংশে যান', 'Skip to content')}
       </a>

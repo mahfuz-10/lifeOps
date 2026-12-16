@@ -1089,9 +1089,13 @@ button.avatar {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (max-width: 719px) {
-  .offline-pill {
-    top: calc(64px + var(--safe-t));
+/* the pill sits above the page, never on top of it */
+.app.is-offline .main {
+  padding-top: 46px;
+}
+@media (min-width: 1024px) {
+  .app.is-offline:not(.is-crisis) .main {
+    padding-top: 62px;
   }
 }
 .offline-pill .dot {
@@ -1505,8 +1509,12 @@ button.avatar {
 .near-skel.line.short {
   width: 55%;
 }
+.scan-own {
+  flex-wrap: wrap;
+}
 .scan-own .btn {
-  flex: 1;
+  flex: 1 1 auto;
+  white-space: nowrap;
 }
 .step-detail {
   margin: 6px 0 0;
