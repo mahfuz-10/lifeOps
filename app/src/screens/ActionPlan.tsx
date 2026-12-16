@@ -14,7 +14,7 @@ import { shareOrCopy } from '../lib/device';
 import { tr } from '../lib/i18n';
 import { addToCalendar } from '../lib/remind';
 import { printPlan } from '../lib/print';
-import { openNoticePage } from '../lib/notice';
+import { openNoticePage, pruneNoticeFiles } from '../lib/notice';
 import { useAttach } from '../state/attach';
 import { doneLabel, planView, type PlanView, type StepView } from '../state/derive';
 import { uid, useNow, useStore } from '../state/store';
@@ -147,6 +147,12 @@ export default function ActionPlan() {
   const send = (e: FormEvent) => {
     e.preventDefault();
     ask(q);
+  };
+  const picture = async () => {
+    const { sharePlanPicture } = await import('../lib/shareCard');
+    const r = await sharePlanPicture(v, Date.now());
+    if (r === 'saved') toast(tr('ছবি ডাউনলোড হয়েছে, WhatsApp-এ পাঠান', 'Picture saved. Send it on WhatsApp'), 'ok');
+    if (r === 'failed') toast(tr('ছবি বানানো গেল না', "Couldn't make the picture"), 'warn');
   };
   const toCalendar = () => {
     const evs = state.events.filter((e) => e.planId === plan.id || e.deadlineOf === plan.id);
@@ -459,6 +465,9 @@ export default function ActionPlan() {
             </div>
 
             <div className="row plan-manage">
+              <button className="reset-link" onClick={() => void picture()}>
+                <Icon name="share" size={16} /> {tr('ছবি হিসেবে শেয়ার', 'Share as a picture')}
+              </button>
               <button className="reset-link" onClick={() => printPlan(plan, state.docs, state.profile.name || undefined)}>
                 <Icon name="download" size={16} /> {tr('চেকলিস্ট প্রিন্ট / PDF', 'Print or save as PDF')}
               </button>
@@ -588,6 +597,8 @@ export default function ActionPlan() {
               label: tr('ফেরত আনুন', 'Undo'),
               run: () => dispatch({ type: 'restorePlan', plan: removed, events }),
             });
+            // its notice copy goes once Undo is no longer offered
+            setTimeout(() => void pruneNoticeFiles(), 15_000);
             navigate('/plans', { replace: true });
           }}
         >

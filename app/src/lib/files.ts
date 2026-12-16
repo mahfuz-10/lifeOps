@@ -76,3 +76,12 @@ export async function openFile(id: string): Promise<boolean> {
 
 export const formatSize = (bytes: number): string =>
   bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+/** Every stored file id. */
+export async function listFileIds(): Promise<string[]> {
+  try {
+    return (await run('readonly', (s) => s.getAllKeys())).map(String);
+  } catch {
+    return [];
+  }
+}

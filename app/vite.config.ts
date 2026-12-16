@@ -43,6 +43,14 @@ export default defineConfig(({ mode }) => {
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // React and the router change rarely: their own file stays cached across app updates
+        codeSplitting: { groups: [{ name: 'vendor', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ }] },
+      },
+    },
+  },
   server: { port: 5173 },
   preview: { port: 4173 },
   };

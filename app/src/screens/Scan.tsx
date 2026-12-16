@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { Icon, type IconName } from '../components/Icon';
 import { NoticePaper } from '../components/Notice';
 import { SectionHead, TopBar, useBack } from '../components/bits';
@@ -9,7 +9,10 @@ import { openPlanMaker } from '../components/PlanMaker';
 import { samplePlan } from '../state/seed';
 import { prefersReducedMotion } from '../lib/device';
 import { useNow, useStore } from '../state/store';
-import { peekPendingNotice, setPendingNotice } from '../lib/notice';
+import { MAX_PAGES, isPdf, loadQueued, newPage, peekPendingNotice, setPendingNotice, toSource, type Source } from '../lib/notice';
+import { Sheet } from '../components/Sheet';
+import { useToast } from '../components/Toast';
+import PageReview from './PageReview';
 import { pickNotice } from '../lib/device';
 import ReadScan from './ReadScan';
 
@@ -18,17 +21,106 @@ const MILESTONES = [500, 1100, 1700, 2300, 2900, 3800, 4300, 6200];
 const PCT = [6, 18, 30, 42, 52, 60, 68, 84, 100];
 
 export default function Scan() {
-  const [files, setFiles] = useState(() => peekPendingNotice());
+  const location = useLocation();
+  const toast = useToast();
+  const nav = (location.state ?? {}) as { paste?: boolean; queued?: string };
+  const [source, setSource] = useState<Source | null>(() => {
+    const files = peekPendingNotice();
+    return files ? toSource(files) : null;
+  });
+  // photos are checked first (add pages, turn, crop); a PDF, text or saved notice is read at once
+  const [reviewing, setReviewing] = useState(() => source?.kind === 'pages');
+  const [pasteOpen, setPasteOpen] = useState(!!nav.paste);
   useEffect(() => () => setPendingNotice(null), []);
+  useEffect(() => {
+    if (!nav.queued) return;
+    void loadQueued(nav.queued).then((s) => {
+      if (s) {
+        setSource(s);
+        setReviewing(false);
+      } else toast(tr('সেভ করা নোটিশটা পাওয়া গেল না', 'The saved notice was not found'), 'warn');
+    });
+  }, [nav.queued, toast]);
+
   const pick = async (camera: boolean) => {
-    const picked = await pickNotice(camera);
-    if (picked.length) setFiles(picked);
+    const files = await pickNotice(camera);
+    const next = files.length ? toSource(files) : null;
+    if (!next) return;
+    setSource(next);
+    setReviewing(next.kind === 'pages');
   };
-  return files ? <ReadScan key={files.map((f) => f.name + f.size + f.lastModified).join('|')} files={files} onPick={pick} /> : <SampleScan onPick={pick} />;
+  /** more pages for the photos being reviewed */
+  const add = async (camera: boolean) => {
+    if (source?.kind !== 'pages') return;
+    const files = (await pickNotice(camera)).filter((f) => !isPdf(f));
+    if (!files.length) return;
+    setSource({ ...source, pages: [...source.pages, ...files.map(newPage)].slice(0, MAX_PAGES) });
+  };
+  const readText = (text: string) => {
+    setPasteOpen(false);
+    setSource({ kind: 'text', text });
+    setReviewing(false);
+  };
+
+  const paste = <PasteSheet open={pasteOpen} onClose={() => setPasteOpen(false)} onRead={readText} />;
+  if (source && reviewing && source.kind === 'pages')
+    return <PageReview source={source} onChange={(s) => (s.pages.length ? setSource(s) : (setSource(null), setReviewing(false)))} onAdd={add} onRead={() => setReviewing(false)} />;
+  if (source) return <ReadScan key={JSON.stringify(sourceKey(source))} source={source} onPick={pick} />;
+  return (
+    <>
+      <SampleScan onPick={pick} onPaste={() => setPasteOpen(true)} />
+      {paste}
+    </>
+  );
+}
+
+const sourceKey = (s: Source) =>
+  s.kind === 'pages' ? s.pages.map((p) => [p.id, p.rotate, p.crop, s.clearer]) : s.kind === 'pdf' ? [s.file.name, s.file.size, s.file.lastModified] : s.kind === 'text' ? s.text.length + s.text.slice(0, 40) : s.queueId;
+
+/** Notices on Facebook or websites are often text: paste it instead of a photo. */
+function PasteSheet({ open, onClose, onRead }: { open: boolean; onClose: () => void; onRead: (text: string) => void }) {
+  const [text, setText] = useState('');
+  const ok = text.trim().length >= 40;
+  const fromClipboard = async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (t) setText(t);
+    } catch {
+      /* permission refused: the user pastes by hand */
+    }
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title={tr('নোটিশের লেখা দিন', 'Paste the notice text')}>
+      <p className="t2" style={{ marginTop: -4, marginBottom: 10, lineHeight: 1.5 }}>
+        {tr('ওয়েবসাইট বা Facebook পোস্ট থেকে পুরো নোটিশটা কপি করে এখানে দিন।', 'Copy the whole notice from a website or Facebook post and paste it here.')}
+      </p>
+      <textarea
+        className="paste-box"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={tr('এখানে পেস্ট করুন…', 'Paste here…')}
+        aria-label={tr('নোটিশের লেখা', 'Notice text')}
+        maxLength={60000}
+        rows={8}
+        data-autofocus
+      />
+      <div className="row" style={{ gap: 8, marginTop: 12 }}>
+        {'clipboard' in navigator && 'readText' in navigator.clipboard && (
+          <button className="btn bg" onClick={() => void fromClipboard()}>
+            {tr('কপি করা লেখা আনুন', 'Paste copied text')}
+          </button>
+        )}
+        <button className="btn bp" style={{ flex: 1 }} disabled={!ok} onClick={() => onRead(text.trim())}>
+          <Icon name="sparkle" size={18} /> {tr('পড়ুন', 'Read it')}
+        </button>
+      </div>
+      {!ok && text.trim().length > 0 && <p className="sm mut" style={{ marginTop: 8 }}>{tr('আরেকটু বেশি লেখা দিন।', 'Paste a bit more of the notice.')}</p>}
+    </Sheet>
+  );
 }
 
 /** No file: the sample notice shows how reading works. */
-function SampleScan({ onPick }: { onPick: (camera: boolean) => void }) {
+function SampleScan({ onPick, onPaste }: { onPick: (camera: boolean) => void; onPaste: () => void }) {
   const { state } = useStore();
   const now = useNow();
   const navigate = useNavigate();
@@ -138,6 +230,9 @@ function SampleScan({ onPick }: { onPick: (camera: boolean) => void }) {
             </button>
             <button className="btn bg sm" onClick={() => onPick(true)}>
               <Icon name="camera" size={18} /> {tr('ছবি তুলুন', 'Take a photo')}
+            </button>
+            <button className="btn bg sm" onClick={onPaste}>
+              <Icon name="file" size={18} /> {tr('লেখা পেস্ট করুন', 'Paste text')}
             </button>
           </div>
         </div>

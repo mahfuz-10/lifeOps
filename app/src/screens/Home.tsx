@@ -16,7 +16,8 @@ import { useToast } from '../components/Toast';
 import { SectionHead } from '../components/bits';
 import { bn, clock, dayMonth, dayMonthShort, day2, dayShort, daysAhead, daysLeft, greeting, plural } from '../lib/bn';
 import { canListen, listen, pickNotice } from '../lib/device';
-import { setPendingNotice } from '../lib/notice';
+import { dropQueued, onQueueChange, queuedNotices, setPendingNotice } from '../lib/notice';
+import { useOnline } from '../lib/nearby';
 import { tr } from '../lib/i18n';
 import { EVENT_INK, eventNote, focusPlan, planView, upcoming } from '../state/derive';
 import { useNow, useStore } from '../state/store';
@@ -248,6 +249,7 @@ export default function Home() {
               )}
             </PageTip>
             <ProfileNudge />
+            <QueueCard />
             <ExpiryCard />
 
             {plan && v ? (
@@ -372,6 +374,10 @@ export default function Home() {
                   <Icon name="camera" size={17} />
                   {tr('ছবি তুলুন', 'Take photo')}
                 </button>
+                <Link className="chip" to="/scan" state={{ paste: true }}>
+                  <Icon name="edit" size={17} />
+                  {tr('লেখা পেস্ট', 'Paste text')}
+                </Link>
                 <Link className="chip" to="/scan">
                   <Icon name="scan" size={17} />
                   {tr('স্ক্যান', 'Scan')}
@@ -527,6 +533,37 @@ function ProfileNudge() {
 }
 
 /** Papers that expire soon (passport, licence…), most urgent first. */
+/** Notices saved while offline, waiting to be read. */
+function QueueCard() {
+  const navigate = useNavigate();
+  const online = useOnline();
+  const [list, setList] = useState(queuedNotices);
+  useEffect(() => onQueueChange(() => setList(queuedNotices())), []);
+  if (!list.length) return null;
+  const q = list[0];
+  return (
+    <div className="glass li queue-home">
+      <span className="sq si">
+        <Icon name={online ? 'sparkle' : 'cloud'} />
+      </span>
+      <span className="grow" style={{ minWidth: 0 }}>
+        <span className="t1" style={{ display: 'block' }}>
+          {list.length > 1 ? tr(`${bn(list.length)}টা নোটিশ পড়ার অপেক্ষায়`, `${list.length} notices waiting to be read`) : tr('একটা নোটিশ পড়ার অপেক্ষায়', 'A notice is waiting to be read')}
+        </span>
+        <span className="t2 ell" style={{ display: 'block' }}>
+          {online ? tr('নেট আছে, এখন পড়া যাবে', 'You are online: it can be read now') : tr('নেট এলে পড়া যাবে', 'It can be read once you are online')} · {q.name}
+        </span>
+      </span>
+      <button className="btn bp sm" disabled={!online} onClick={() => navigate('/scan', { state: { queued: q.id } })}>
+        {tr('পড়ুন', 'Read')}
+      </button>
+      <button className="ib" aria-label={tr('বাদ দিন', 'Remove')} onClick={() => void dropQueued(q.id)}>
+        <Icon name="close" size={18} />
+      </button>
+    </div>
+  );
+}
+
 function ExpiryCard() {
   const { state } = useStore();
   const now = useNow();

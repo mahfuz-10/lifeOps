@@ -19,15 +19,7 @@ import { ToastProvider } from './components/Toast';
 import { StoreProvider, useStore } from './state/store';
 import { PrefsProvider } from './lib/i18n';
 import type { ReactNode } from 'react';
-import ActionPlan from './screens/ActionPlan';
-import Blood from './screens/Blood';
-import Crisis from './screens/Crisis';
 import Home from './screens/Home';
-import Library from './screens/Library';
-import MapScreen from './screens/MapScreen';
-import Scan from './screens/Scan';
-import Timeline from './screens/Timeline';
-import Vault from './screens/Vault';
 import { Crash } from './components/Crash';
 // listen for the install prompt from the first moment
 import './lib/install';
@@ -38,14 +30,14 @@ const router = createBrowserRouter([
     errorElement: <Crash />,
     children: [
       { path: '/', element: <Home /> },
-      { path: '/scan', element: <Scan /> },
-      { path: '/plan/:id', element: <ActionPlan /> },
-      { path: '/plans', element: <Library /> },
-      { path: '/timeline', element: <Timeline /> },
-      { path: '/vault', element: <Vault /> },
-      { path: '/sos', element: <Crisis /> },
-      { path: '/sos/map/:kind?', element: <MapScreen /> },
-      { path: '/sos/blood', element: <Blood /> },
+      { path: '/scan', lazy: () => import('./screens/Scan').then((m) => ({ Component: m.default })) },
+      { path: '/plan/:id', lazy: () => import('./screens/ActionPlan').then((m) => ({ Component: m.default })) },
+      { path: '/plans', lazy: () => import('./screens/Library').then((m) => ({ Component: m.default })) },
+      { path: '/timeline', lazy: () => import('./screens/Timeline').then((m) => ({ Component: m.default })) },
+      { path: '/vault', lazy: () => import('./screens/Vault').then((m) => ({ Component: m.default })) },
+      { path: '/sos', lazy: () => import('./screens/Crisis').then((m) => ({ Component: m.default })) },
+      { path: '/sos/map/:kind?', lazy: () => import('./screens/MapScreen').then((m) => ({ Component: m.default })) },
+      { path: '/sos/blood', lazy: () => import('./screens/Blood').then((m) => ({ Component: m.default })) },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
@@ -71,3 +63,6 @@ createRoot(document.getElementById('root')!).render(
     </StoreProvider>
   </StrictMode>,
 );
+
+// tidy up: notice copies of deleted plans, and offline notices nobody is waiting for
+setTimeout(() => void import('./lib/notice').then((m) => m.pruneNoticeFiles()), 8000);

@@ -70,6 +70,8 @@ export interface Plan {
     files?: { id: string; type: string }[];
     /** questions asked about this notice */
     chat?: { id: string; q: string; a: string; pages: number[]; found: boolean }[];
+    /** a fingerprint of the notice, to spot the same notice read twice */
+    hash?: string;
   };
 }
 

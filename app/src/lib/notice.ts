@@ -1,8 +1,9 @@
 // Reading the user's own notice: hand the files to the server, get a plan back,
 // keep the notice on the device, and ask questions about it later.
 import type { AskRequest, AskResponse, MediaType, NoticeAnswer, NoticeFile, NoticeRead, NoticeRequest, NoticeResponse } from '../../server/schema';
+import { bn } from './bn';
 import { isBn, tr } from './i18n';
-import { getFile, openFile, saveFile } from './files';
+import { deleteFile, getFile, listFileIds, openFile, saveFile } from './files';
 import { uid } from '../state/store';
 import type { LifeEvent, Plan, PlanStep, VaultDoc } from '../state/types';
 import type { IconName } from '../components/Icon';
@@ -17,12 +18,54 @@ export const setPendingNotice = (f: File[] | null) => {
 };
 export const peekPendingNotice = (): File[] | null => pending;
 
-/** One PDF, or up to 10 photos of the pages in order. */
-export function noticeFiles(files: File[]): File[] {
-  const pdf = files.find(isPdf);
-  return pdf ? [pdf] : files.filter((f) => !isPdf(f)).slice(0, 10);
-}
 export const isPdf = (f: { type: string; name?: string }) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name ?? '');
+
+/* ---------- what the user gives: photos of pages, a PDF, or pasted text ---------- */
+
+export type Rotation = 0 | 90 | 180 | 270;
+/** a crop as fractions of the (rotated) photo */
+export interface Crop {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export interface Page {
+  id: string;
+  file: File;
+  rotate: Rotation;
+  crop?: Crop;
+}
+export type Source =
+  | { kind: 'pages'; pages: Page[]; clearer: boolean }
+  | { kind: 'pdf'; file: File }
+  | { kind: 'text'; text: string }
+  /** a notice saved while offline, already prepared */
+  | { kind: 'saved'; files: Prepared[]; name: string; hash: string; queueId: string };
+
+export const newPage = (file: File): Page => ({ id: uid(), file, rotate: 0 });
+
+/** Picked files → what to read: one PDF, or the photos as pages. */
+export function toSource(files: File[]): Source | null {
+  const pdf = files.find(isPdf);
+  if (pdf) return { kind: 'pdf', file: pdf };
+  const pages = files.filter((f) => !isPdf(f)).slice(0, MAX_PAGES).map(newPage);
+  return pages.length ? { kind: 'pages', pages, clearer: false } : null;
+}
+export const MAX_PAGES = 10;
+
+export function sourceName(src: Source): string {
+  switch (src.kind) {
+    case 'pdf':
+      return src.file.name;
+    case 'text':
+      return tr('কপি করা লেখা', 'Pasted text');
+    case 'saved':
+      return src.name;
+    case 'pages':
+      return src.pages.length === 1 ? src.pages[0].file.name : tr(`${bn(src.pages.length)}টা ছবি`, `${src.pages.length} photos`);
+  }
+}
 
 /* ---------- preparing the files ---------- */
 
@@ -37,23 +80,74 @@ const toBase64 = (blob: Blob): Promise<string> =>
     r.readAsDataURL(blob);
   });
 
-/** Phone photos are large and sometimes HEIC: redraw them as a sharp JPEG of a sensible size. */
-async function shrinkImage(file: Blob): Promise<Blob | null> {
+/** Grey, with the darkest 1% made black and the lightest 2% white: faint or dim print becomes crisp. */
+function clarify(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < d.length; i += 4) {
+    const y = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+    d[i] = y;
+    hist[y]++;
+  }
+  const n = d.length / 4;
+  let lo = 0;
+  let hi = 255;
+  for (let acc = 0; lo < 255 && (acc += hist[lo]) < n * 0.01; lo++);
+  for (let acc = 0; hi > 0 && (acc += hist[hi]) < n * 0.02; hi--);
+  if (hi - lo < 40) {
+    lo = Math.max(0, lo - 20);
+    hi = Math.min(255, hi + 20);
+  }
+  const k = 255 / Math.max(1, hi - lo);
+  for (let i = 0; i < d.length; i += 4) {
+    const v = Math.max(0, Math.min(255, (d[i] - lo) * k));
+    d[i] = d[i + 1] = d[i + 2] = v;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/** A photo turned, cropped, sized and (if asked) made clearer, as JPEG. Null when the browser can't open it (e.g. HEIC). */
+export async function renderPage(page: Page, clearer: boolean, maxSide = MAX_SIDE, quality = 0.88): Promise<Blob | null> {
   try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
-    const w = Math.round(bmp.width * scale);
-    const h = Math.round(bmp.height * scale);
+    const bmp = await createImageBitmap(page.file);
+    const turned = page.rotate === 90 || page.rotate === 270;
+    const rw = turned ? bmp.height : bmp.width;
+    const rh = turned ? bmp.width : bmp.height;
+    const c = page.crop ?? { x: 0, y: 0, w: 1, h: 1 };
+    const sx = c.x * rw;
+    const sy = c.y * rh;
+    const sw = Math.max(1, c.w * rw);
+    const sh = Math.max(1, c.h * rh);
+    const scale = Math.min(1, maxSide / Math.max(sw, sh));
+    const w = Math.max(1, Math.round(sw * scale));
+    const h = Math.max(1, Math.round(sh * scale));
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: clearer });
     if (!ctx) return null;
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(bmp, 0, 0, w, h);
+    ctx.scale(scale, scale);
+    ctx.translate(-sx, -sy);
+    if (page.rotate === 90) {
+      ctx.translate(bmp.height, 0);
+      ctx.rotate(Math.PI / 2);
+    } else if (page.rotate === 180) {
+      ctx.translate(bmp.width, bmp.height);
+      ctx.rotate(Math.PI);
+    } else if (page.rotate === 270) {
+      ctx.translate(0, bmp.width);
+      ctx.rotate(-Math.PI / 2);
+    }
+    ctx.drawImage(bmp, 0, 0);
     bmp.close();
-    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+    if (clearer) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      clarify(ctx, w, h);
+    }
+    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
   } catch {
     return null;
   }
@@ -65,15 +159,45 @@ export interface Prepared {
   mediaType: MediaType;
 }
 
-async function prepareOne(file: File): Promise<Prepared> {
-  if (isPdf(file)) return { blob: file, mediaType: 'application/pdf' };
-  const small = await shrinkImage(file);
-  if (small) return { blob: small, mediaType: 'image/jpeg' };
-  if (IMAGE_TYPES.has(file.type)) return { blob: file, mediaType: file.type as MediaType };
-  throw new NoticeError('bad_file', tr('এই ফাইলটা খোলা গেল না। PDF বা পরিষ্কার একটা ছবি দিন।', 'This file could not be opened. Use a PDF or a clear photo.'));
+const badFile = () => new NoticeError('bad_file', tr('এই ফাইলটা খোলা গেল না। PDF বা পরিষ্কার একটা ছবি দিন।', 'This file could not be opened. Use a PDF or a clear photo.'));
+
+export async function prepareSource(src: Source): Promise<Prepared[]> {
+  switch (src.kind) {
+    case 'saved':
+      return src.files;
+    case 'pdf':
+      return [{ blob: src.file, mediaType: 'application/pdf' }];
+    case 'text':
+      return [{ blob: new Blob([src.text], { type: 'text/plain;charset=utf-8' }), mediaType: 'text/plain' }];
+    case 'pages':
+      return Promise.all(
+        src.pages.map(async (p): Promise<Prepared> => {
+          const out = await renderPage(p, src.clearer);
+          if (out) return { blob: out, mediaType: 'image/jpeg' };
+          if (IMAGE_TYPES.has(p.file.type)) return { blob: p.file, mediaType: p.file.type as MediaType };
+          throw badFile();
+        }),
+      );
+  }
 }
 
-export const prepareFiles = (files: File[]): Promise<Prepared[]> => Promise.all(noticeFiles(files).map(prepareOne));
+/** A fingerprint of the notice itself (not of turns or crops), to spot the same notice read twice. */
+export async function hashSource(src: Source): Promise<string> {
+  if (src.kind === 'saved') return src.hash;
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  const eat = (bytes: Uint8Array) => {
+    for (let i = 0; i < bytes.length; i++) {
+      h1 = Math.imul(h1 ^ bytes[i], 2654435761);
+      h2 = Math.imul(h2 ^ bytes[i], 1597334677);
+    }
+  };
+  if (src.kind === 'text') eat(new TextEncoder().encode(src.text.replace(/\s+/g, ' ').trim().toLowerCase()));
+  else for (const f of src.kind === 'pdf' ? [src.file] : src.pages.map((p) => p.file)) eat(new Uint8Array(await f.arrayBuffer()));
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36);
+}
 
 const toWire = async (p: Prepared[]): Promise<NoticeFile[]> => Promise.all(p.map(async (f) => ({ data: await toBase64(f.blob), mediaType: f.mediaType })));
 
@@ -99,6 +223,7 @@ const MESSAGES: Record<string, () => string> = {
   refused: () => tr('এটা পড়া বা উত্তর দেওয়া সম্ভব হলো না।', 'This could not be read or answered.'),
   busy: () => tr('এখন অনেক চাপ। এক মিনিট পরে আবার চেষ্টা করুন।', 'The reader is busy. Try again in a minute.'),
   failed: () => tr('কিছু একটা সমস্যা হলো। আবার চেষ্টা করুন।', 'Something went wrong. Try again.'),
+  limit: () => tr('আজকের মতো সীমা শেষ। কাল আবার চেষ্টা করুন, অথবা ততক্ষণ নিজেই প্ল্যান বানান।', "Today's limit is used up. Try again tomorrow, or make the plan yourself meanwhile."),
   offline: () => tr('ইন্টারনেট নেই। নেট চালু করে আবার চেষ্টা করুন।', 'No internet. Connect and try again.'),
   missing: () => tr('নোটিশটা এই ফোনে নেই, তাই প্রশ্ন করা যাচ্ছে না।', 'The notice is not on this phone, so questions are not possible.'),
 };
@@ -236,4 +361,79 @@ export async function openNoticePage(plan: Plan, page = 1): Promise<boolean> {
   const files = plan.read?.files ?? [];
   const f = files.length === 1 ? files[0] : files[Math.min(files.length, Math.max(1, page)) - 1];
   return !!f && openFile(f.id);
+}
+
+/* ---------- notices waiting for the internet ---------- */
+
+export interface Queued {
+  id: string;
+  name: string;
+  hash: string;
+  types: MediaType[];
+  at: number;
+}
+const QKEY = 'lifeops.queue';
+const QEVENT = 'lifeops-queue';
+
+export function queuedNotices(): Queued[] {
+  try {
+    const q = JSON.parse(localStorage.getItem(QKEY) ?? '[]');
+    return Array.isArray(q) ? q : [];
+  } catch {
+    return [];
+  }
+}
+function writeQueue(q: Queued[]) {
+  localStorage.setItem(QKEY, JSON.stringify(q));
+  window.dispatchEvent(new Event(QEVENT));
+}
+export function onQueueChange(fn: () => void) {
+  window.addEventListener(QEVENT, fn);
+  window.addEventListener('storage', fn);
+  return () => {
+    window.removeEventListener(QEVENT, fn);
+    window.removeEventListener('storage', fn);
+  };
+}
+
+/** Keeps a notice on the phone to read when the internet is back. Returns its queue id, or null. */
+export async function enqueueNotice(files: Prepared[], name: string, hash: string): Promise<string | null> {
+  const same = queuedNotices().find((q) => q.hash === hash);
+  if (same) return same.id;
+  const id = uid();
+  for (let i = 0; i < files.length; i++) if (!(await saveFile(`queue-${id}-${i + 1}`, files[i].blob))) return null;
+  writeQueue([...queuedNotices(), { id, name, hash, types: files.map((f) => f.mediaType), at: Date.now() }]);
+  return id;
+}
+
+export async function loadQueued(id: string): Promise<Source | null> {
+  const q = queuedNotices().find((x) => x.id === id);
+  if (!q) return null;
+  const blobs = await Promise.all(q.types.map((_, i) => getFile(`queue-${id}-${i + 1}`)));
+  if (blobs.some((b) => !b)) return null;
+  return { kind: 'saved', files: blobs.map((b, i) => ({ blob: b!, mediaType: q.types[i] })), name: q.name, hash: q.hash, queueId: id };
+}
+
+export async function dropQueued(id: string) {
+  const q = queuedNotices().find((x) => x.id === id);
+  writeQueue(queuedNotices().filter((x) => x.id !== id));
+  if (q) await Promise.all(q.types.map((_, i) => deleteFile(`queue-${id}-${i + 1}`)));
+}
+
+/** Removes notice copies whose plan was deleted, and queue files nobody is waiting for. */
+export async function pruneNoticeFiles() {
+  let planIds: Set<string>;
+  try {
+    const s = JSON.parse(localStorage.getItem('lifeops.v2') ?? 'null') as { plans?: { id: string }[] } | null;
+    if (!s?.plans) return;
+    planIds = new Set(s.plans.map((p) => p.id));
+  } catch {
+    return;
+  }
+  const waiting = new Set(queuedNotices().map((q) => q.id));
+  for (const id of await listFileIds()) {
+    const plan = /^notice-(.+)-\d+$/.exec(id)?.[1];
+    const queue = /^queue-(.+)-\d+$/.exec(id)?.[1];
+    if ((plan && !planIds.has(plan)) || (queue && !waiting.has(queue))) await deleteFile(id);
+  }
 }

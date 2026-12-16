@@ -59,7 +59,7 @@ export const NoticeAnswer = z.object({
 });
 export type NoticeAnswer = z.infer<typeof NoticeAnswer>;
 
-export type MediaType = 'application/pdf' | 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
+export type MediaType = 'text/plain' | 'application/pdf' | 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
 
 /** one PDF, or the photos of a notice's pages in order */
 export interface NoticeFile {
@@ -85,6 +85,6 @@ export interface AskRequest {
   lang: 'bn' | 'en';
 }
 
-export type ApiError = { ok: false; error: 'not_configured' | 'too_large' | 'bad_file' | 'refused' | 'busy' | 'failed'; message: string };
+export type ApiError = { ok: false; error: 'not_configured' | 'too_large' | 'bad_file' | 'refused' | 'busy' | 'failed' | 'limit'; message: string };
 export type NoticeResponse = { ok: true; notice: NoticeRead } | ApiError;
 export type AskResponse = { ok: true; answer: NoticeAnswer } | ApiError;

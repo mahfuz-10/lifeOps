@@ -10,7 +10,7 @@ const MODEL = 'claude-opus-5-5';
 /** the API limit is 32 MB per request; base64 adds a third */
 const MAX_BASE64 = 30 * 1024 * 1024;
 const MAX_FILES = 10;
-const MEDIA = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const MEDIA = new Set(['text/plain', 'application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
 const READ_SYSTEM = `You read official notices from Bangladesh - university and college admission circulars, passport and driving licence instructions, government and private job circulars, exam notices - and turn them into a clear, honest plan for an ordinary applicant.
 
@@ -18,6 +18,7 @@ How to read:
 - Notices are often in Bangla, sometimes scanned at an angle or photographed. Read Bangla digits (০-৯) carefully and convert every date to the Gregorian calendar as YYYY-MM-DD. If only day and month are given, pick the year that makes sense relative to today's date.
 - The deadline is the last date to apply or submit the application. If the notice gives a time (e.g. "রাত ১১:৫৯"), include it as 24h HH:MM.
 - Only state what the notice says. Never guess a date, fee, website or requirement. If something is missing, unclear or unreadable, leave it null or out and say so in warnings.
+- The notice may also arrive as plain text copied from a website or a social media post. Read it the same way; all of it counts as page 1. Ignore comments, hashtags and anything that is not part of the notice.
 - If several units, groups or posts have different dates or fees, use the general/first one and explain the difference in the fee note or warnings.
 - Steps are what the applicant does, in order, as short imperative sentences a first-time applicant understands. Link each step to the documents it needs by index.
 - Document keys: nid = national ID card, ssc = SSC/Dakhil certificate or transcript, hsc = HSC/Alim certificate or transcript, photo = passport-size photo, birth_certificate = birth registration; anything else is other.
@@ -55,9 +56,11 @@ function fileBlocks(files: unknown): Anthropic.Beta.BetaContentBlockParam[] | Ap
   list.forEach((f, i) => {
     if (many) blocks.push({ type: 'text', text: `Page ${i + 1}:` });
     blocks.push(
-      f.mediaType === 'application/pdf'
-        ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: f.data } }
-        : { type: 'image', source: { type: 'base64', media_type: f.mediaType, data: f.data } },
+      f.mediaType === 'text/plain'
+        ? { type: 'document', source: { type: 'text', media_type: 'text/plain', data: Buffer.from(f.data, 'base64').toString('utf8') } }
+        : f.mediaType === 'application/pdf'
+          ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: f.data } }
+          : { type: 'image', source: { type: 'base64', media_type: f.mediaType, data: f.data } },
     );
   });
   // follow-up questions about the same notice reuse the cached files

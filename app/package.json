@@ -7,10 +7,11 @@
   "scripts": {
     "dev": "vite",
     "dev:phone": "vite --host",
-    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && vite build",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
+    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.test.json && vite build",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.test.json",
     "preview": "vite preview",
-    "preview:phone": "vite preview --host"
+    "preview:phone": "vite preview --host",
+    "test": "vitest run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
@@ -28,6 +29,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
   }
 }

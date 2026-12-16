@@ -7,14 +7,36 @@ import { useToast } from '../components/Toast';
 import { bn, bnNum, dayDiff, dayMonth } from '../lib/bn';
 import { celebrate } from '../lib/celebrate';
 import { tr } from '../lib/i18n';
-import { NoticeError, kindLabel, noticeTime, isPdf, keepNotice, noticeFiles, prepareFiles, readNotice, toPlan, type NoticeRead, type Prepared } from '../lib/notice';
+import {
+  NoticeError,
+  dropQueued,
+  enqueueNotice,
+  hashSource,
+  keepNotice,
+  kindLabel,
+  noticeTime,
+  prepareSource,
+  readNotice,
+  sourceName,
+  toPlan,
+  type NoticeRead,
+  type Prepared,
+  type Source,
+} from '../lib/notice';
 import { useNow, useStore } from '../state/store';
 
-type Status = { kind: 'reading' } | { kind: 'done'; notice: NoticeRead } | { kind: 'error'; code: string; message: string };
+type Status =
+  | { kind: 'reading' }
+  | { kind: 'done'; notice: NoticeRead }
+  | { kind: 'error'; code: string; message: string }
+  /** no internet: the notice is saved and reading starts when the connection is back */
+  | { kind: 'waiting'; saved: boolean }
+  /** this exact notice already has a plan */
+  | { kind: 'duplicate'; planId: string; title: string };
 
 /** what the user sees while the AI reads: honest, but alive */
 const LINES = () => [
-  tr('ফাইল পাঠাচ্ছি…', 'Sending the file…'),
+  tr('নোটিশ পাঠাচ্ছি…', 'Sending the notice…'),
   tr('নোটিশ পড়ছি…', 'Reading the notice…'),
   tr('শেষ তারিখ আর ফি খুঁজছি…', 'Finding the last date and fee…'),
   tr('কোন কাগজ লাগবে দেখছি…', 'Working out the papers you need…'),
@@ -24,7 +46,7 @@ const LINES = () => [
 
 const sizeText = (b: number) => (b > 1_048_576 ? `${(b / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
-export default function ReadScan({ files: picked, onPick }: { files: File[]; onPick: (camera: boolean) => void }) {
+export default function ReadScan({ source, onPick }: { source: Source; onPick: (camera: boolean) => void }) {
   const { state, dispatch } = useStore();
   const now = useNow();
   const navigate = useNavigate();
@@ -33,29 +55,52 @@ export default function ReadScan({ files: picked, onPick }: { files: File[]; onP
   const [status, setStatus] = useState<Status>({ kind: 'reading' });
   const [attempt, setAttempt] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-  const files = useMemo(() => noticeFiles(picked), [picked]);
-  const pdf = isPdf(files[0]);
-  const thumbs = useMemo(() => (pdf ? [] : files.map((f) => URL.createObjectURL(f))), [files, pdf]);
-  useEffect(() => () => thumbs.forEach((t) => URL.revokeObjectURL(t)), [thumbs]);
-  const fileName = files.length === 1 ? files[0].name : tr(`${bn(files.length)}টা ছবি`, `${files.length} photos`);
-  const totalSize = files.reduce((n, f) => n + f.size, 0);
+  const fileName = sourceName(source);
   const prepared = useRef<Prepared[] | null>(null);
+  const hash = useRef('');
+  const queueId = useRef<string | null>(source.kind === 'saved' ? source.queueId : null);
+  /** set when the user chose to read a notice again that already has a plan */
+  const force = useRef(false);
+  const plansRef = useRef(state.plans);
+  plansRef.current = state.plans;
+  const [ready, setReady] = useState<Prepared[] | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const thumbs = useMemo(() => (ready ?? []).filter((p) => p.mediaType.startsWith('image/')).map((p) => URL.createObjectURL(p.blob)), [ready]);
+  useEffect(() => () => thumbs.forEach((t) => URL.revokeObjectURL(t)), [thumbs]);
+  const totalSize = (ready ?? []).reduce((n, f) => n + f.blob.size, 0);
+  const pdf = source.kind === 'pdf' || ready?.[0]?.mediaType === 'application/pdf';
+  const text = source.kind === 'text' ? source.text : null;
 
   useEffect(() => {
     const ac = new AbortController();
-    setStatus({ kind: 'reading' });
-    setElapsed(0);
-    const started = Date.now();
-    const tick = setInterval(() => setElapsed(Date.now() - started), 400);
-    (prepared.current ? Promise.resolve(prepared.current) : prepareFiles(files))
-      .then((p) => {
-        prepared.current = p;
-        return readNotice(p, ac.signal);
-      })
-      .then((notice) => setStatus({ kind: 'done', notice }))
+    let tick: ReturnType<typeof setInterval> | undefined;
+    const goOffline = async () => {
+      if (!prepared.current) return;
+      if (!queueId.current) queueId.current = await enqueueNotice(prepared.current, fileName, hash.current);
+      if (!ac.signal.aborted) setStatus({ kind: 'waiting', saved: !!queueId.current });
+    };
+    const run = async () => {
+      setStatus({ kind: 'reading' });
+      setElapsed(0);
+      if (!prepared.current) {
+        prepared.current = await prepareSource(source);
+        hash.current = await hashSource(source);
+        setReady(prepared.current);
+      }
+      if (ac.signal.aborted) return;
+      const same = !force.current && plansRef.current.find((p) => p.read?.hash && p.read.hash === hash.current);
+      if (same) return setStatus({ kind: 'duplicate', planId: same.id, title: same.short || same.title });
+      if (!navigator.onLine) return goOffline();
+      const started = Date.now();
+      tick = setInterval(() => setElapsed(Date.now() - started), 400);
+      const notice = await readNotice(prepared.current, ac.signal);
+      if (!ac.signal.aborted) setStatus({ kind: 'done', notice });
+    };
+    run()
       .catch((e: unknown) => {
         if (ac.signal.aborted) return;
+        if (e instanceof NoticeError && e.code === 'offline') return goOffline();
         const err = e instanceof NoticeError ? e : new NoticeError('failed', tr('পড়তে গিয়ে সমস্যা হলো। আবার চেষ্টা করুন।', 'Something went wrong while reading. Try again.'));
         setStatus({ kind: 'error', code: err.code, message: err.message });
       })
@@ -64,7 +109,16 @@ export default function ReadScan({ files: picked, onPick }: { files: File[]; onP
       ac.abort();
       clearInterval(tick);
     };
-  }, [files, attempt]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, attempt]);
+
+  // back online: start reading by itself
+  useEffect(() => {
+    if (status.kind !== 'waiting') return;
+    const back = () => setAttempt((n) => n + 1);
+    window.addEventListener('online', back);
+    return () => window.removeEventListener('online', back);
+  }, [status.kind]);
 
   const reading = status.kind === 'reading';
   // eases toward 92% while waiting; jumps to 100% when the answer arrives
@@ -83,9 +137,10 @@ export default function ReadScan({ files: picked, onPick }: { files: File[]; onP
     setSaving(true);
     // a copy of the notice stays on the phone, to open and ask about later
     const kept = prepared.current ? await keepNotice(draft.plan.id, prepared.current) : [];
-    const plan = kept.length && draft.plan.read ? { ...draft.plan, read: { ...draft.plan.read, files: kept } } : draft.plan;
+    const plan = draft.plan.read ? { ...draft.plan, read: { ...draft.plan.read, files: kept.length ? kept : undefined, hash: hash.current || undefined } } : draft.plan;
     dispatch({ type: 'addPlan', plan });
     for (const e of draft.events) dispatch({ type: 'addEvent', event: e });
+    if (queueId.current) void dropQueued(queueId.current);
     celebrate(from);
     toast(tr('প্ল্যান তৈরি হলো', 'Plan created'), 'ok');
     navigate(`/plan/${draft.plan.id}`, { replace: true });
@@ -96,7 +151,11 @@ export default function ReadScan({ files: picked, onPick }: { files: File[]; onP
       ? tr('নোটিশ পড়া হচ্ছে', 'Reading notice')
       : status.kind === 'error'
         ? tr('পড়া গেল না', "Couldn't read")
-        : usable
+        : status.kind === 'waiting'
+          ? tr('ইন্টারনেট নেই', 'No internet')
+          : status.kind === 'duplicate'
+            ? tr('আগেই পড়া হয়েছে', 'Already read')
+            : usable
           ? tr('নোটিশ পড়া শেষ', 'Notice read')
           : tr('নোটিশ মনে হচ্ছে না', 'Not a notice');
 
@@ -124,6 +183,18 @@ export default function ReadScan({ files: picked, onPick }: { files: File[]; onP
                 {tr('পড়া শেষ,', 'Done reading,')}
                 <br />
                 <span className="grad">{tr('দেখে নিন।', 'have a look.')}</span>
+              </>
+            ) : status.kind === 'waiting' ? (
+              <>
+                {tr('নেট এলেই', 'Reading starts')}
+                <br />
+                <span className="grad">{tr('পড়া শুরু হবে।', 'when you are online.')}</span>
+              </>
+            ) : status.kind === 'duplicate' ? (
+              <>
+                {tr('এই নোটিশের প্ল্যান', 'You already have')}
+                <br />
+                <span className="grad">{tr('আগেই আছে।', 'a plan for this.')}</span>
               </>
             ) : status.kind === 'error' && status.code === 'not_configured' ? (
               <>
@@ -162,10 +233,12 @@ export default function ReadScan({ files: picked, onPick }: { files: File[]; onP
                     </div>
                   )}
                 </>
+              ) : text ? (
+                <div className="read-text">{text.slice(0, 600)}</div>
               ) : (
                 <div className="read-pdf">
                   <Icon name="file" size={40} />
-                  <b>PDF</b>
+                  <b>{pdf ? 'PDF' : tr('প্রস্তুত করছি…', 'Preparing…')}</b>
                 </div>
               )}
               {reading && <span className="read-beam" aria-hidden="true" />}
@@ -173,11 +246,11 @@ export default function ReadScan({ files: picked, onPick }: { files: File[]; onP
                 <span className="grow" style={{ minWidth: 0 }}>
                   <span className="t1 ell">{fileName}</span>
                   <span className="t2">
-                    {sizeText(totalSize)}
+                    {text ? tr(`${bn(text.length)} অক্ষর`, `${text.length} characters`) : sizeText(totalSize)}
                     {notice?.is_notice ? ` · ${tr(`${bn(notice.pages)} পাতা`, `${notice.pages} ${notice.pages === 1 ? 'page' : 'pages'}`)}` : ''}
                   </span>
                 </span>
-                {!reading && (
+                {!reading && status.kind !== 'waiting' && (
                   <button className="btn bg sm" onClick={() => onPick(false)}>
                     {tr('অন্য ফাইল', 'Another file')}
                   </button>
@@ -227,8 +300,55 @@ export default function ReadScan({ files: picked, onPick }: { files: File[]; onP
                 code={status.code}
                 message={status.message}
                 onRetry={() => setAttempt((n) => n + 1)}
-                onManual={() => openPlanMaker({ title: files.length === 1 ? files[0].name.replace(/\.[a-z0-9]+$/i, '') : '' })}
+                onManual={() => openPlanMaker({ title: source.kind === 'pdf' ? source.file.name.replace(/\.[a-z0-9]+$/i, '') : '' })}
               />
+            )}
+
+            {status.kind === 'waiting' && (
+              <div className="glass read-msg" role="status">
+                <span className="sq si">
+                  <Icon name="cloud" />
+                </span>
+                <div className="grow">
+                  <div className="t1">{status.saved ? tr('নোটিশটা ফোনে রাখা হলো', 'Your notice is saved on this phone') : tr('এখন ইন্টারনেট নেই', 'There is no internet right now')}</div>
+                  <div className="t2">
+                    {status.saved
+                      ? tr('নেট ফিরলে এখানেই নিজে থেকে পড়া শুরু হবে। চাইলে বন্ধ করে দিন, হোম পেজে মনে করিয়ে দেব।', "When the internet is back, reading starts here by itself. You can close this; Home will remind you.")
+                      : tr('নেট চালু করে আবার চেষ্টা করুন।', 'Connect and try again.')}
+                  </div>
+                  <div className="row" style={{ gap: 8, marginTop: 12 }}>
+                    <button className="btn bg sm" onClick={() => setAttempt((n) => n + 1)}>
+                      <Icon name="refresh" size={18} /> {tr('এখনই চেষ্টা', 'Try now')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {status.kind === 'duplicate' && (
+              <div className="glass read-msg">
+                <span className="sq sj">
+                  <Icon name="check" />
+                </span>
+                <div className="grow">
+                  <div className="t1">{status.title}</div>
+                  <div className="t2">{tr('এই নোটিশ আগেই পড়ে প্ল্যান বানানো হয়েছে। আবার পড়ালে আরেকটা প্ল্যান হবে।', 'This notice was already read into a plan. Reading it again makes a second plan.')}</div>
+                  <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                    <button className="btn bp sm" onClick={() => navigate(`/plan/${status.planId}`, { replace: true })}>
+                      {tr('প্ল্যান দেখুন', 'Open the plan')} <Icon name="arrow" size={18} />
+                    </button>
+                    <button
+                      className="btn bg sm"
+                      onClick={() => {
+                        force.current = true;
+                        setAttempt((n) => n + 1);
+                      }}
+                    >
+                      {tr('তবুও আবার পড়ুন', 'Read it again anyway')}
+                    </button>
+                  </div>
+                </div>
+              </div>
             )}
 
             {notice && !notice.is_notice && (
