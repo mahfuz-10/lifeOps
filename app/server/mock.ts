@@ -1,6 +1,6 @@
 // A canned answer for testing the app without an API key: set LIFEOPS_NOTICE_MOCK=1.
 // The institution and details are made up.
-import type { NoticeRead } from './schema';
+import type { NoticeAnswer, NoticeRead } from './schema';
 
 export function mockNotice(today: string): NoticeRead {
   const t = new Date(`${today}T12:00:00`);
@@ -44,4 +44,12 @@ export function mockNotice(today: string): NoticeRead {
     ],
     warnings: ['The fee for the arts unit may differ; page 2 is partly unreadable.'],
   };
+}
+
+export function mockAnswer(question: string): NoticeAnswer {
+  if (/fee|ফি|টাকা|pay/i.test(question))
+    return { found: true, answer: 'The application fee is Tk 1,100, paid by bKash, Rocket or Nagad after you submit the form. The arts unit fee may differ.', pages: [1] };
+  if (/admit|প্রবেশপত্র|exam|পরীক্ষা/i.test(question))
+    return { found: true, answer: 'Admit cards can be downloaded from the admission website about three weeks after applications close. Print it in colour.', pages: [2] };
+  return { found: false, answer: 'The notice does not mention this. You could ask the admission office of Sample Science University.', pages: [] };
 }

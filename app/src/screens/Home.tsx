@@ -15,7 +15,7 @@ import { Sheet } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { SectionHead } from '../components/bits';
 import { bn, clock, dayMonth, dayMonthShort, day2, dayShort, daysAhead, daysLeft, greeting, plural } from '../lib/bn';
-import { canListen, listen, pickFile } from '../lib/device';
+import { canListen, listen, pickNotice } from '../lib/device';
 import { setPendingNotice } from '../lib/notice';
 import { tr } from '../lib/i18n';
 import { EVENT_INK, eventNote, focusPlan, planView, upcoming } from '../state/derive';
@@ -136,10 +136,10 @@ export default function Home() {
 
   /* ---- uploads ---- */
   const fromFile = async (camera: boolean) => {
-    const f = await pickFile(camera ? { accept: 'image/*', capture: 'environment' } : { accept: 'application/pdf,image/*' });
-    if (!f) return;
-    setPendingNotice(f.file);
-    navigate('/scan', { state: { fileName: f.name } });
+    const files = await pickNotice(camera);
+    if (!files.length) return;
+    setPendingNotice(files);
+    navigate('/scan');
   };
 
   /* ---- notifications ---- */

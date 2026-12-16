@@ -34,6 +34,14 @@ export async function downloadBackup(state: State): Promise<number> {
     const blob = await getFile(d.id);
     if (blob) files.push({ id: d.id, type: blob.type, data: await toDataUrl(blob) });
   }
+  const papers = files.length;
+  // the user's own notices behind AI-read plans
+  for (const p of state.plans) {
+    for (const f of p.read?.files ?? []) {
+      const blob = await getFile(f.id);
+      if (blob) files.push({ id: f.id, type: blob.type, data: await toDataUrl(blob) });
+    }
+  }
   const backup: Backup = { app: 'lifeops', format: 1, exportedAt: Date.now(), state, files };
   const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
   const a = document.createElement('a');
@@ -44,7 +52,7 @@ export async function downloadBackup(state: State): Promise<number> {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  return files.length;
+  return papers;
 }
 
 export type ReadResult = { ok: true; backup: Backup } | { ok: false; reason: 'invalid' | 'version' };

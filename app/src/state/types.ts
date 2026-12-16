@@ -66,6 +66,10 @@ export interface Plan {
     requirements: { label: string; page?: number }[];
     /** things the reader could not make out or the user must double-check */
     warnings: string[];
+    /** the notice itself, kept on this device (IndexedDB ids), for viewing and questions */
+    files?: { id: string; type: string }[];
+    /** questions asked about this notice */
+    chat?: { id: string; q: string; a: string; pages: number[]; found: boolean }[];
   };
 }
 

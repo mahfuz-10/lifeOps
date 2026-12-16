@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { Icon } from '../components/Icon';
 import { NoticeSheet } from '../components/Notice';
+import { NoticeChat } from '../components/NoticeChat';
 import { editPlan } from '../components/PlanMaker';
 import { PageTip } from '../components/Guide';
 import { Sheet } from '../components/Sheet';
@@ -13,6 +14,7 @@ import { shareOrCopy } from '../lib/device';
 import { tr } from '../lib/i18n';
 import { addToCalendar } from '../lib/remind';
 import { printPlan } from '../lib/print';
+import { openNoticePage } from '../lib/notice';
 import { useAttach } from '../state/attach';
 import { doneLabel, planView, type PlanView, type StepView } from '../state/derive';
 import { uid, useNow, useStore } from '../state/store';
@@ -312,11 +314,16 @@ export default function ActionPlan() {
                     {plan.read.requirements.map((e) => (
                       <div key={e.label} className="row between" style={{ padding: '8px 0', gap: 8, alignItems: 'flex-start' }}>
                         <span style={{ fontSize: 14.5 }}>{e.label}</span>
-                        {e.page && (
-                          <span className="tag tn" style={{ flex: 'none' }}>
-                            {tr('পৃ.', 'p.')} {bn(e.page)}
-                          </span>
-                        )}
+                        {e.page &&
+                          (plan.read?.files?.length ? (
+                            <button className="tag tn" style={{ flex: 'none' }} onClick={() => void openNoticePage(plan, e.page)} aria-label={tr(`পৃষ্ঠা ${bn(e.page)} খুলুন`, `Open page ${e.page}`)}>
+                              {tr('পৃ.', 'p.')} {bn(e.page)}
+                            </button>
+                          ) : (
+                            <span className="tag tn" style={{ flex: 'none' }}>
+                              {tr('পৃ.', 'p.')} {bn(e.page)}
+                            </span>
+                          ))}
                       </div>
                     ))}
                   </>
@@ -539,6 +546,8 @@ export default function ActionPlan() {
                   </button>
                 </form>
               </section>
+            ) : plan.read ? (
+              <NoticeChat plan={plan} />
             ) : (
               <section className="glass li" style={{ padding: 16, alignItems: 'flex-start' }}>
                 <span className="sq si">
@@ -547,15 +556,10 @@ export default function ActionPlan() {
                 <div>
                   <div className="t1">{tr('নোটিশ থেকে প্রশ্ন-উত্তর', 'Questions about your notice')}</div>
                   <div className="t2" style={{ lineHeight: 1.5 }}>
-                    {plan.read
-                      ? tr(
-                          'শিগগিরই: এই নোটিশ নিয়ে প্রশ্ন করতে পারবেন, প্রতিটা উত্তরের পাশে পাতার নম্বরসহ। উপরের ধাপ আর শর্তগুলো নোটিশ থেকেই নেওয়া।',
-                          'Coming soon: ask anything about this notice, with the page number next to every answer. The steps and conditions above already come from it.',
-                        )
-                      : tr(
-                          'নিজের নোটিশের ছবি বা PDF দিলে AI পড়ে প্ল্যান বানাবে। তখন এখানে নোটিশ নিয়ে প্রশ্নও করা যাবে।',
-                          'Add a photo or PDF of your notice and AI reads it into a plan. Questions about the notice will come here too.',
-                        )}
+                    {tr(
+                      'নিজের নোটিশের ছবি বা PDF দিলে AI পড়ে প্ল্যান বানাবে। তখন এখানে নোটিশ নিয়ে প্রশ্নও করা যাবে।',
+                      'Add a photo or PDF of your notice and AI reads it into a plan. Questions about the notice will come here too.',
+                    )}
                   </div>
                 </div>
               </section>

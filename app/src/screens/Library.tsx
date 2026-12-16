@@ -7,7 +7,7 @@ import { openPlanMaker, type TemplateId } from '../components/PlanMaker';
 import { useToast } from '../components/Toast';
 import { Mini, SectionHead, TopBar } from '../components/bits';
 import { bn, clock, dayMonthShort, fullDate } from '../lib/bn';
-import { pickFile } from '../lib/device';
+import { pickNotice } from '../lib/device';
 import { setPendingNotice } from '../lib/notice';
 import { tr } from '../lib/i18n';
 import { doneLabel, planView, upcoming } from '../state/derive';
@@ -48,10 +48,10 @@ export default function Library() {
   const appt = upcoming(state.events, now).find((e) => e.type === 'appointment');
 
   const fromFile = async (camera: boolean) => {
-    const f = await pickFile(camera ? { accept: 'image/*', capture: 'environment' } : { accept: 'application/pdf,image/*' });
-    if (!f) return;
-    setPendingNotice(f.file);
-    navigate('/scan', { state: { fileName: f.name } });
+    const files = await pickNotice(camera);
+    if (!files.length) return;
+    setPendingNotice(files);
+    navigate('/scan');
   };
   const fromTemplate = (id: TemplateId) => {
     closeStart();

@@ -10,7 +10,7 @@ import { samplePlan } from '../state/seed';
 import { prefersReducedMotion } from '../lib/device';
 import { useNow, useStore } from '../state/store';
 import { peekPendingNotice, setPendingNotice } from '../lib/notice';
-import { pickFile } from '../lib/device';
+import { pickNotice } from '../lib/device';
 import ReadScan from './ReadScan';
 
 /* The read → understand → verify sequence, as milestones in ms. */
@@ -18,13 +18,13 @@ const MILESTONES = [500, 1100, 1700, 2300, 2900, 3800, 4300, 6200];
 const PCT = [6, 18, 30, 42, 52, 60, 68, 84, 100];
 
 export default function Scan() {
-  const [file, setFile] = useState(() => peekPendingNotice());
+  const [files, setFiles] = useState(() => peekPendingNotice());
   useEffect(() => () => setPendingNotice(null), []);
   const pick = async (camera: boolean) => {
-    const f = await pickFile(camera ? { accept: 'image/*', capture: 'environment' } : { accept: 'application/pdf,image/*' });
-    if (f) setFile(f.file);
+    const picked = await pickNotice(camera);
+    if (picked.length) setFiles(picked);
   };
-  return file ? <ReadScan key={file.name + file.size + file.lastModified} file={file} onPick={pick} /> : <SampleScan onPick={pick} />;
+  return files ? <ReadScan key={files.map((f) => f.name + f.size + f.lastModified).join('|')} files={files} onPick={pick} /> : <SampleScan onPick={pick} />;
 }
 
 /** No file: the sample notice shows how reading works. */

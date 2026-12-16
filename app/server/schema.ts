@@ -52,16 +52,39 @@ export const NoticeRead = z.object({
 export type NoticeRead = z.infer<typeof NoticeRead>;
 export type DocKey = z.infer<typeof DocKey>;
 
-/** what the app sends */
-export interface NoticeRequest {
+export const NoticeAnswer = z.object({
+  found: z.boolean().describe('false when the notice does not answer the question'),
+  answer: z.string().describe('two to four plain sentences that answer the question from the notice'),
+  pages: z.array(z.number().int()).describe('1-based pages the answer comes from'),
+});
+export type NoticeAnswer = z.infer<typeof NoticeAnswer>;
+
+export type MediaType = 'application/pdf' | 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
+
+/** one PDF, or the photos of a notice's pages in order */
+export interface NoticeFile {
   /** base64 without the data: prefix */
   data: string;
-  mediaType: 'application/pdf' | 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
+  mediaType: MediaType;
+}
+
+/** what the app sends to /api/notice */
+export interface NoticeRequest {
+  files: NoticeFile[];
   lang: 'bn' | 'en';
   /** YYYY-MM-DD on the user's phone, so relative years resolve correctly */
   today: string;
 }
 
-export type NoticeResponse =
-  | { ok: true; notice: NoticeRead }
-  | { ok: false; error: 'not_configured' | 'too_large' | 'bad_file' | 'refused' | 'busy' | 'failed'; message: string };
+/** what the app sends to /api/ask */
+export interface AskRequest {
+  files: NoticeFile[];
+  question: string;
+  /** earlier questions in this conversation, oldest first */
+  history: { q: string; a: string }[];
+  lang: 'bn' | 'en';
+}
+
+export type ApiError = { ok: false; error: 'not_configured' | 'too_large' | 'bad_file' | 'refused' | 'busy' | 'failed'; message: string };
+export type NoticeResponse = { ok: true; notice: NoticeRead } | ApiError;
+export type AskResponse = { ok: true; answer: NoticeAnswer } | ApiError;

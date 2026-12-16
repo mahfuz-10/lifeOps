@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Icon, type IconName } from '../components/Icon';
 import { SectionHead, TopBar, useBack } from '../components/bits';
@@ -7,7 +7,7 @@ import { useToast } from '../components/Toast';
 import { bn, bnNum, dayDiff, dayMonth } from '../lib/bn';
 import { celebrate } from '../lib/celebrate';
 import { tr } from '../lib/i18n';
-import { NoticeError, kindLabel, noticeTime, readNoticeFile, toPlan, type NoticeRead } from '../lib/notice';
+import { NoticeError, kindLabel, noticeTime, isPdf, keepNotice, noticeFiles, prepareFiles, readNotice, toPlan, type NoticeRead, type Prepared } from '../lib/notice';
 import { useNow, useStore } from '../state/store';
 
 type Status = { kind: 'reading' } | { kind: 'done'; notice: NoticeRead } | { kind: 'error'; code: string; message: string };
@@ -24,7 +24,7 @@ const LINES = () => [
 
 const sizeText = (b: number) => (b > 1_048_576 ? `${(b / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
-export default function ReadScan({ file, onPick }: { file: File; onPick: (camera: boolean) => void }) {
+export default function ReadScan({ files: picked, onPick }: { files: File[]; onPick: (camera: boolean) => void }) {
   const { state, dispatch } = useStore();
   const now = useNow();
   const navigate = useNavigate();
@@ -33,9 +33,14 @@ export default function ReadScan({ file, onPick }: { file: File; onPick: (camera
   const [status, setStatus] = useState<Status>({ kind: 'reading' });
   const [attempt, setAttempt] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-  const thumb = useMemo(() => (isPdf ? null : URL.createObjectURL(file)), [file, isPdf]);
-  useEffect(() => () => void (thumb && URL.revokeObjectURL(thumb)), [thumb]);
+  const files = useMemo(() => noticeFiles(picked), [picked]);
+  const pdf = isPdf(files[0]);
+  const thumbs = useMemo(() => (pdf ? [] : files.map((f) => URL.createObjectURL(f))), [files, pdf]);
+  useEffect(() => () => thumbs.forEach((t) => URL.revokeObjectURL(t)), [thumbs]);
+  const fileName = files.length === 1 ? files[0].name : tr(`${bn(files.length)}টা ছবি`, `${files.length} photos`);
+  const totalSize = files.reduce((n, f) => n + f.size, 0);
+  const prepared = useRef<Prepared[] | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -43,7 +48,11 @@ export default function ReadScan({ file, onPick }: { file: File; onPick: (camera
     setElapsed(0);
     const started = Date.now();
     const tick = setInterval(() => setElapsed(Date.now() - started), 400);
-    readNoticeFile(file, ac.signal)
+    (prepared.current ? Promise.resolve(prepared.current) : prepareFiles(files))
+      .then((p) => {
+        prepared.current = p;
+        return readNotice(p, ac.signal);
+      })
       .then((notice) => setStatus({ kind: 'done', notice }))
       .catch((e: unknown) => {
         if (ac.signal.aborted) return;
@@ -55,7 +64,7 @@ export default function ReadScan({ file, onPick }: { file: File; onPick: (camera
       ac.abort();
       clearInterval(tick);
     };
-  }, [file, attempt]);
+  }, [files, attempt]);
 
   const reading = status.kind === 'reading';
   // eases toward 92% while waiting; jumps to 100% when the answer arrives
@@ -67,11 +76,15 @@ export default function ReadScan({ file, onPick }: { file: File; onPick: (camera
 
   const notice = status.kind === 'done' ? status.notice : null;
   const usable = !!notice?.is_notice;
-  const draft = useMemo(() => (notice && notice.is_notice ? toPlan(notice, state.docs, file.name) : null), [notice, state.docs, file.name]);
+  const draft = useMemo(() => (notice && notice.is_notice ? toPlan(notice, state.docs, fileName) : null), [notice, state.docs, fileName]);
 
-  const create = (from?: Element | null) => {
-    if (!draft) return;
-    dispatch({ type: 'addPlan', plan: draft.plan });
+  const create = async (from?: Element | null) => {
+    if (!draft || saving) return;
+    setSaving(true);
+    // a copy of the notice stays on the phone, to open and ask about later
+    const kept = prepared.current ? await keepNotice(draft.plan.id, prepared.current) : [];
+    const plan = kept.length && draft.plan.read ? { ...draft.plan, read: { ...draft.plan.read, files: kept } } : draft.plan;
+    dispatch({ type: 'addPlan', plan });
     for (const e of draft.events) dispatch({ type: 'addEvent', event: e });
     celebrate(from);
     toast(tr('প্ল্যান তৈরি হলো', 'Plan created'), 'ok');
@@ -137,8 +150,18 @@ export default function ReadScan({ file, onPick }: { file: File; onPick: (camera
         <div className="split scan-split">
           <div className="col-a">
             <div className={`glass read-file${reading ? ' scanning' : ''}`}>
-              {thumb ? (
-                <img src={thumb} alt={tr('আপনার নোটিশ', 'Your notice')} />
+              {thumbs.length ? (
+                <>
+                  <img src={thumbs[0]} alt={tr('আপনার নোটিশ, প্রথম পাতা', 'Your notice, first page')} />
+                  {thumbs.length > 1 && (
+                    <div className="read-pages" aria-label={tr(`${bn(thumbs.length)} পাতা`, `${thumbs.length} pages`)}>
+                      {thumbs.slice(1, 4).map((t, i) => (
+                        <img key={t} src={t} alt="" style={{ zIndex: 3 - i }} />
+                      ))}
+                      <b>{tr(`${bn(thumbs.length)} পাতা`, `${thumbs.length} pages`)}</b>
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="read-pdf">
                   <Icon name="file" size={40} />
@@ -148,9 +171,9 @@ export default function ReadScan({ file, onPick }: { file: File; onPick: (camera
               {reading && <span className="read-beam" aria-hidden="true" />}
               <div className="read-cap">
                 <span className="grow" style={{ minWidth: 0 }}>
-                  <span className="t1 ell">{file.name}</span>
+                  <span className="t1 ell">{fileName}</span>
                   <span className="t2">
-                    {sizeText(file.size)}
+                    {sizeText(totalSize)}
                     {notice?.is_notice ? ` · ${tr(`${bn(notice.pages)} পাতা`, `${notice.pages} ${notice.pages === 1 ? 'page' : 'pages'}`)}` : ''}
                   </span>
                 </span>
@@ -164,8 +187,8 @@ export default function ReadScan({ file, onPick }: { file: File; onPick: (camera
             <p className="sm mut read-privacy">
               <Icon name="lock" size={14} />{' '}
               {tr(
-                'ফাইলটা শুধু পড়ার জন্য AI-তে যায়, LifeOps কোথাও রাখে না। প্ল্যান থাকে আপনার ফোনেই।',
-                'The file goes to the AI only to be read; LifeOps does not keep it. The plan stays on your phone.',
+                'নোটিশ শুধু পড়ার জন্য AI-তে যায়, LifeOps কোনো সার্ভারে রাখে না। প্ল্যান আর নোটিশের কপি থাকে আপনার ফোনেই।',
+                'The notice goes to the AI only to be read; LifeOps keeps it on no server. The plan and a copy of the notice stay on your phone.',
               )}
             </p>
           </div>
@@ -204,7 +227,7 @@ export default function ReadScan({ file, onPick }: { file: File; onPick: (camera
                 code={status.code}
                 message={status.message}
                 onRetry={() => setAttempt((n) => n + 1)}
-                onManual={() => openPlanMaker({ title: file.name.replace(/\.[a-z0-9]+$/i, '') })}
+                onManual={() => openPlanMaker({ title: files.length === 1 ? files[0].name.replace(/\.[a-z0-9]+$/i, '') : '' })}
               />
             )}
 
@@ -232,7 +255,7 @@ export default function ReadScan({ file, onPick }: { file: File; onPick: (camera
             {draft && notice && <Findings notice={notice} draft={draft} now={now} />}
 
             {draft && (
-              <button className="btn bp d-only" onClick={(e) => create(e.currentTarget)}>
+              <button className="btn bp d-only" disabled={saving} onClick={(e) => void create(e.currentTarget)}>
                 <Icon name="check" size={20} stroke={2.5} /> {tr('প্ল্যান তৈরি করুন', 'Create my plan')}
               </button>
             )}
@@ -242,7 +265,7 @@ export default function ReadScan({ file, onPick }: { file: File; onPick: (camera
 
       {draft && (
         <div className="foot m-only">
-          <button className="btn bp" onClick={(e) => create(e.currentTarget)} data-autofocus>
+          <button className="btn bp" disabled={saving} onClick={(e) => void create(e.currentTarget)} data-autofocus>
             <Icon name="check" size={20} stroke={2.5} /> {tr('প্ল্যান তৈরি করুন', 'Create my plan')}
           </button>
         </div>

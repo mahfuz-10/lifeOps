@@ -19,6 +19,7 @@ export type Action =
   | { type: 'addPlan'; plan: Plan }
   | { type: 'removePlan'; id: string }
   | { type: 'updatePlan'; plan: Plan }
+  | { type: 'noticeAsked'; planId: string; entry: NonNullable<NonNullable<Plan['read']>['chat']>[number] }
   | { type: 'restorePlan'; plan: Plan; events: LifeEvent[] }
   | { type: 'addDoc'; id?: string; newId?: string; title?: string; format: string; fileName: string; hasFile?: boolean }
   | { type: 'removeDoc'; id: string }
@@ -73,6 +74,8 @@ function reducer(s: State, a: Action): State {
       };
     case 'removePlan':
       return { ...s, plans: s.plans.filter((p) => p.id !== a.id), events: s.events.filter((e) => e.planId !== a.id && e.deadlineOf !== a.id) };
+    case 'noticeAsked':
+      return { ...s, plans: s.plans.map((p) => (p.id === a.planId && p.read ? { ...p, read: { ...p.read, chat: [...(p.read.chat ?? []), a.entry].slice(-30) } } : p)) };
     case 'updatePlan':
       return {
         ...s,

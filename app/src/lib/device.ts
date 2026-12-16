@@ -9,29 +9,40 @@ export interface Picked {
   file: File;
 }
 
-/** Opens the system file picker (or the camera with `capture`). Resolves null on cancel. */
-export function pickFile(opts: { accept?: string; capture?: 'environment' | 'user' } = {}): Promise<Picked | null> {
+/** Opens the system file picker (or the camera with `capture`). Resolves [] on cancel. */
+export function pickFiles(opts: { accept?: string; capture?: 'environment' | 'user'; multiple?: boolean } = {}): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = opts.accept ?? 'application/pdf,image/*';
     if (opts.capture) input.setAttribute('capture', opts.capture);
+    if (opts.multiple) input.multiple = true;
     input.style.position = 'fixed';
     input.style.opacity = '0';
     input.style.pointerEvents = 'none';
     document.body.appendChild(input);
     let settled = false;
-    const done = (file: File | null) => {
+    const done = (files: File[]) => {
       if (settled) return;
       settled = true;
       input.remove();
-      resolve(file ? { name: file.name, format: formatOf(file), file } : null);
+      resolve(files);
     };
-    input.addEventListener('change', () => done(input.files?.[0] ?? null), { once: true });
-    input.addEventListener('cancel', () => done(null), { once: true });
+    input.addEventListener('change', () => done(Array.from(input.files ?? [])), { once: true });
+    input.addEventListener('cancel', () => done([]), { once: true });
     input.click();
   });
 }
+
+/** One file. Resolves null on cancel. */
+export async function pickFile(opts: { accept?: string; capture?: 'environment' | 'user' } = {}): Promise<Picked | null> {
+  const [file] = await pickFiles(opts);
+  return file ? { name: file.name, format: formatOf(file), file } : null;
+}
+
+/** A notice: from the camera one page, from the gallery several pages or a PDF. */
+export const pickNotice = (camera: boolean) =>
+  pickFiles(camera ? { accept: 'image/*', capture: 'environment' } : { accept: 'application/pdf,image/*', multiple: true });
 
 export function formatOf(file: { name: string; type?: string }): string {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
