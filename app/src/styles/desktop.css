@@ -1,0 +1,672 @@
+/* ============ responsive layout: one markup, phone column ↔ desktop workspace ============
+   Screens wrap their content in .split > .col-a / .col-b.
+   On phones those wrappers vanish (display: contents) and the content flows in one column,
+   in DOM order (adjusted with .m-late / .m-later / .m-last where the phone order differs).
+   From 1024px they become a two-column workspace. */
+
+.split,
+.split > .col-a,
+.split > .col-b,
+.pair {
+  display: contents;
+}
+.d-only {
+  display: none !important;
+}
+@media (max-width: 1023.98px) {
+  .m-late {
+    order: 5;
+  }
+  .m-later {
+    order: 6;
+  }
+  .m-last {
+    order: 99;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --col-desk: 1200px;
+  }
+  .d-only {
+    display: revert !important;
+  }
+  button.d-only,
+  a.d-only {
+    display: flex !important;
+  }
+  div.d-only,
+  section.d-only {
+    display: flex !important;
+    flex-direction: column;
+  }
+  .m-only {
+    display: none !important;
+  }
+
+  /* the workspace */
+  .app:not(.is-crisis) .main {
+    max-width: var(--col-desk);
+    padding: 12px 44px 0;
+  }
+  .app.is-crisis .main {
+    max-width: 1200px;
+    padding: 0 44px;
+  }
+  .wrap {
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: 56px;
+    gap: 20px;
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+    gap: 28px;
+    align-items: start;
+  }
+  .split.rev {
+    grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+  }
+  .split > .col-a,
+  .split > .col-b {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+  .split > .sticky {
+    position: sticky;
+    top: 24px;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  /* rows-of-two card grids become real grids */
+  .grid-rows {
+    display: grid !important;
+    gap: 14px !important;
+  }
+  .grid-rows.g4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .grid-rows.g3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .grid-row {
+    display: contents !important;
+  }
+  .grid-row > .filler {
+    display: none;
+  }
+
+  /* bigger type for a bigger canvas */
+  .h1 {
+    font-size: 40px;
+    line-height: 1.12;
+  }
+
+  /* ---------- home ---------- */
+  .home-split {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+  .hero > .in {
+    padding: 26px !important;
+  }
+  .hero .hero-title {
+    font-size: 28px;
+  }
+  .hero .segs i {
+    height: 7px;
+  }
+  .services {
+    gap: 14px;
+  }
+  .svc {
+    padding: 22px 0 18px;
+    gap: 12px;
+  }
+
+  /* ---------- scan ---------- */
+  .scan-split {
+    grid-template-columns: minmax(0, 720px) 420px;
+    justify-content: center;
+  }
+
+  /* ---------- action plan ---------- */
+  .plan-split {
+    grid-template-columns: minmax(0, 1fr) 400px;
+  }
+  .plan-split .chat .msgs {
+    max-height: min(46vh, 440px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 4px;
+  }
+  .next-act {
+    padding: 16px;
+    gap: 10px;
+  }
+
+  /* ---------- library ---------- */
+  .guide {
+    min-height: 170px;
+    padding: 20px;
+  }
+
+  /* ---------- timeline ---------- */
+  .tl-split {
+    grid-template-columns: 380px minmax(0, 1fr);
+  }
+
+  /* ---------- vault ---------- */
+  .vault-split {
+    grid-template-columns: 400px minmax(0, 1fr);
+  }
+  .doc {
+    min-height: 140px;
+    padding: 18px;
+  }
+
+  /* ---------- crisis ---------- */
+  .crisis-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: center;
+    min-height: calc(100dvh - 140px);
+  }
+  .crisis-split .col-a {
+    position: sticky;
+    top: 24px;
+  }
+  .hold {
+    zoom: 1.18;
+  }
+  .needs {
+    gap: 12px;
+  }
+  .need {
+    min-height: 112px;
+  }
+
+  /* ---------- blood ---------- */
+  .blood-split {
+    grid-template-columns: minmax(0, 1fr) 420px;
+  }
+  .radar {
+    zoom: 1.3;
+  }
+  .blood-act {
+    gap: 10px;
+  }
+  .blood-act .note {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* ---------- map: full-bleed map, floating panel ---------- */
+  .app.is-crisis .main:has(.map-screen) {
+    max-width: none;
+    padding: 0;
+  }
+  .map-screen {
+    min-height: 100dvh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .map-stage {
+    position: absolute;
+    inset: 0 444px 0 0;
+    height: auto;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  }
+  .map-stage svg {
+    width: 100%;
+    height: 100%;
+  }
+  .map-top {
+    position: absolute;
+    left: 32px;
+    top: 24px;
+    width: min(560px, calc(100% - 520px));
+    padding: 0;
+  }
+  .map-top .map-pill {
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  .map-chips {
+    margin: 0;
+    padding: 0;
+  }
+  .map-sheet {
+    position: absolute;
+    right: 24px;
+    top: 24px;
+    bottom: 24px;
+    width: 420px;
+    margin: 0;
+    overflow-y: auto;
+    border-radius: 30px;
+    border: 1px solid rgba(255, 110, 125, 0.25);
+    padding: 24px;
+    background: linear-gradient(rgba(30, 14, 21, 0.94), rgba(13, 6, 9, 0.96) 45%);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+  .map-sheet .grip {
+    display: none;
+  }
+}
+
+/* place list inside the desktop map panel */
+.place-list {
+  gap: 4px;
+  border-top: 1px solid rgba(255, 120, 135, 0.15);
+  padding-top: 14px;
+}
+.place-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  border: 1px solid transparent;
+  background: none;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+.place-row:hover {
+  background: rgba(var(--fg), 0.04);
+}
+.place-row.on {
+  background: linear-gradient(110deg, rgba(255, 77, 94, 0.16), rgba(255, 138, 77, 0.05));
+  border-color: rgba(255, 110, 125, 0.35);
+}
+.place-no {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: #ff8f9b;
+  background: rgba(255, 77, 94, 0.14);
+  border: 1px solid rgba(255, 110, 125, 0.3);
+}
+.place-row.on .place-no {
+  background: var(--ember);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 0 14px rgba(255, 77, 94, 0.6);
+}
+.place-km {
+  text-align: right;
+  font-size: 12.5px;
+  color: var(--crisis-mut);
+  flex: none;
+}
+.place-km b {
+  font-size: 16px;
+  color: var(--ink);
+}
+.place-km span {
+  display: block;
+}
+
+/* ---------- month calendar (desktop timeline) ---------- */
+.mcal {
+  padding: 16px;
+  gap: 12px;
+}
+.mcal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.mcal-dn {
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-5);
+  padding-bottom: 4px;
+}
+.mcal-d {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 12px;
+  font: 600 15px var(--font);
+  color: var(--ink);
+  background: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+.mcal-d:hover {
+  background: rgba(var(--fg), 0.05);
+}
+.mcal-d.past {
+  color: var(--ink-4);
+}
+.mcal-d.out {
+  color: var(--ink-5);
+  opacity: 0.45;
+}
+.mcal-d.today {
+  background: var(--g-primary);
+  color: var(--night);
+  font-weight: 800;
+  box-shadow: 0 8px 20px -8px rgba(46, 242, 192, 0.7);
+}
+.mcal-d.picked:not(.today) {
+  border-color: rgba(46, 242, 192, 0.6);
+  background: rgba(46, 242, 192, 0.08);
+}
+.mcal-d.today.picked {
+  outline: 2px solid rgba(var(--fg), 0.7);
+  outline-offset: 2px;
+}
+.mcal-dots {
+  display: flex;
+  gap: 3px;
+  height: 5px;
+}
+.mcal-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.mcal-d.today .mcal-dots i {
+  background: var(--night) !important;
+}
+
+/* ---------- home cards ---------- */
+.soon-date {
+  width: 40px;
+  flex: none;
+  text-align: center;
+  line-height: 1.05;
+}
+.soon-date b {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+}
+.soon-date span {
+  font-size: 12px;
+  color: var(--ink-4);
+}
+.rail-docs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.doc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.doc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--jade-ink);
+  background: rgba(46, 242, 192, 0.08);
+  border: 1px solid rgba(46, 242, 192, 0.2);
+}
+.doc-chip.miss {
+  color: var(--saffron-ink);
+  background: rgba(255, 193, 94, 0.08);
+  border: 1px dashed rgba(255, 193, 94, 0.45);
+}
+
+/* ---------- small laptops (1024–1279px): icon sidebar so the workspace keeps its room ---------- */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  :root {
+    --side-w: 84px;
+  }
+  .side {
+    padding: 24px 14px 20px;
+    align-items: center;
+    gap: 22px;
+  }
+  .side .brand > span:last-child,
+  .side-search .grow,
+  .side-search .kbd,
+  .side-sos > span:last-child,
+  .side-foot .me .grow,
+  .demo-note {
+    display: none;
+  }
+  .side-search {
+    width: 52px;
+    height: 48px;
+    padding: 0;
+    margin-top: 0;
+    justify-content: center;
+  }
+  .side-nav a {
+    width: 52px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+  .side-sos {
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    justify-content: center;
+    background: none;
+    border: 0;
+  }
+  .side-foot .me {
+    padding: 4px;
+    background: none;
+    border: 0;
+  }
+  .app:not(.is-crisis) .main {
+    padding: 12px 32px 0;
+  }
+  .split {
+    gap: 22px;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+  }
+  .split.rev,
+  .tl-split,
+  .vault-split {
+    grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
+  }
+  .home-split,
+  .plan-split,
+  .scan-split,
+  .blood-split {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  .grid-rows.g4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid-rows.g3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- big monitors (1600px+): use the width ---------- */
+@media (min-width: 1600px) {
+  :root {
+    --col-desk: 1500px;
+  }
+  .app:not(.is-crisis) .main {
+    padding: 12px 56px 0;
+  }
+  .split {
+    gap: 32px;
+    grid-template-columns: minmax(0, 1fr) 440px;
+  }
+  .split.rev,
+  .tl-split,
+  .vault-split {
+    grid-template-columns: 440px minmax(0, 1fr);
+  }
+  .app.is-crisis .main {
+    max-width: 1340px;
+  }
+  .hold {
+    zoom: 1.35;
+  }
+
+  /* home: hero and ask across, then "next up" and services side by side */
+  .home-split > .col-a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 24px;
+    row-gap: 18px;
+    align-content: start;
+  }
+  .home-split > .col-a > :nth-child(1),
+  .home-split > .col-a > :nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  .home-split > .col-a > :nth-child(3) {
+    grid-area: 3 / 1;
+  }
+  .home-split > .col-a > :nth-child(4) {
+    grid-area: 4 / 1;
+  }
+  .home-split > .col-a > :nth-child(5) {
+    grid-area: 3 / 2;
+  }
+  .home-split > .col-a > :nth-child(6) {
+    grid-area: 4 / 2;
+  }
+  .home-split .services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-split .svc {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 16px 18px;
+    gap: 14px;
+    font-size: 16px;
+  }
+}
+
+/* desktop: the home header's buttons sit beside the greeting, not on a row of their own */
+@media (min-width: 1024px) {
+  [data-screen='home'] > .wrap {
+    position: relative;
+  }
+  [data-screen='home'] > .wrap > header {
+    position: absolute;
+    right: 0;
+    top: 14px;
+  }
+}
+
+/* ---------- tablets (720–1023px): a roomier single column ---------- */
+@media (min-width: 720px) and (max-width: 1023.98px) {
+  :root {
+    --col: 680px;
+  }
+  .wrap {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+  .foot {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+  .h1 {
+    font-size: 34px;
+  }
+}
+
+/* ---------- small phones (under 400px): contacts stack, so names never get cut ---------- */
+@media (max-width: 399.98px) {
+  .contact {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    padding: 10px 6px;
+  }
+  .contacts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .contact-n {
+    font-size: 14.5px;
+  }
+}
+
+/* ---------- phones: breathing room, nothing cut off ---------- */
+@media (max-width: 1023.98px) {
+  .wrap {
+    gap: 20px;
+  }
+  /* question chips wrap onto a second line instead of running off the edge */
+  .suggest {
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 8px;
+  }
+  .suggest .chip {
+    height: 36px;
+  }
+}
+@media (max-width: 399.98px) {
+  .wrap {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .foot {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  /* all four map filters fit on one row */
+  .map-chips {
+    gap: 6px;
+    margin: 0 -16px;
+    padding: 0 16px 4px;
+  }
+  .map-chips .chip {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  /* hospital checklist: the small note goes under the item, not beside it */
+  .check-row {
+    flex-wrap: wrap;
+  }
+  .check-row > .sm.mut {
+    flex-basis: 100%;
+    padding-left: 34px;
+    margin-top: -4px;
+  }
+  .stat {
+    padding: 11px 10px;
+  }
+}

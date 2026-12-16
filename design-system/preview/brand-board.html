@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="bn" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIFEOPS — Brand Board · Step 1</title>
+<link rel="icon" href="../project/assets/Logos/lifeops-favicon.svg">
+<link rel="stylesheet" href="tokens.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,100..800&family=Anek+Latin:wdth,wght@75..125,100..800&family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-9); }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); padding-bottom: var(--space-5); }
+  header.top img { height: 28px; display: block; }
+  .eyebrow { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-muted); }
+  .matra { border-top: 1px solid var(--line); padding-top: var(--space-2); margin-top: var(--space-8); }
+  h2 { font-family: var(--font-display); font-stretch: 108%; font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -.01em; margin: var(--space-2) 0 var(--space-2); }
+  h2 small { display: block; font-family: var(--font-bangla); font-stretch: 100%; font-size: 16px; line-height: 26px; font-weight: 500; color: var(--ink-muted); letter-spacing: 0; margin-top: 2px; }
+  .card { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); overflow: hidden; }
+
+  /* hero */
+  .hero { position: relative; border-radius: var(--radius-xl); overflow: hidden; min-height: 420px; display: grid; place-items: center; text-align: center; border: 1px solid var(--line);
+    background-color: var(--abyss);
+    background-image: radial-gradient(circle at 70% 35%, #c8f25c26 0, transparent 42%), radial-gradient(circle at 20% 90%, #74c7ff14 0, transparent 40%), radial-gradient(#1e2a26 1px, transparent 1.4px);
+    background-size: 100% 100%, 100% 100%, 24px 24px; }
+  .hero img { width: min(620px, 80%); display: block; margin: 0 auto; }
+  .hero .tag { margin-top: var(--space-6); font-family: var(--font-display); font-stretch: 112%; font-size: 28px; font-weight: 600; color: #eef2ec; letter-spacing: -.01em; }
+  .hero .tag span { display: block; margin-top: 6px; font-family: var(--font-bangla); font-stretch: 100%; font-size: 19px; font-weight: 500; color: #a6b2ac; letter-spacing: 0; }
+  .hero .scan { position: absolute; left: 0; right: 0; height: 2px; background: var(--volt); box-shadow: 0 0 18px 2px #c8f25c66; top: 12%; opacity: .9; animation: scan 4.8s linear infinite; }
+  @keyframes scan { 0% { top: 6%; opacity: 0 } 8% { opacity: .9 } 92% { opacity: .9 } 100% { top: 94%; opacity: 0 } }
+  @media (prefers-reduced-motion: reduce) { .hero .scan { animation: none; display: none; } }
+
+  /* logo grid */
+  .grid { display: grid; gap: var(--space-4); }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+  .tile { padding: var(--space-5); border-radius: var(--radius-lg); border: 1px solid var(--line); display: grid; gap: var(--space-4); align-content: space-between; min-height: 220px; }
+  .tile.night { background: var(--abyss); }
+  .tile.paper { background: var(--paper); border-color: #dfdbd1; }
+  .tile.paper .eyebrow { color: #4b5651; }
+  .tile.volt { background: var(--volt); border-color: var(--volt); }
+  .tile.volt .eyebrow { color: #0a1405; }
+  .tile .art { display: grid; place-items: center; min-height: 120px; }
+  .icons { display: flex; gap: var(--space-5); align-items: flex-end; justify-content: center; flex-wrap: wrap; }
+  .icons figure { margin: 0; display: grid; gap: 8px; justify-items: center; }
+  .icons figcaption { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+  .bn-lock { display: flex; align-items: center; gap: 14px; }
+  .bn-lock b { font-family: var(--font-bangla); font-stretch: 112%; font-weight: 560; font-size: 40px; line-height: 1.2; color: #eef2ec; }
+
+  /* palette */
+  .pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); padding: var(--space-5); }
+  .sw { border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--line); background: var(--surface-raised); }
+  .sw .chip { height: 84px; }
+  .sw .meta { padding: 10px 12px; }
+  .sw b { display: block; font-size: 13px; font-weight: 600; }
+  .sw code { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
+  .themebar { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-5) 0; }
+
+  /* type */
+  .type { padding: var(--space-6) var(--space-5); display: grid; gap: var(--space-5); }
+  .spec { display: grid; grid-template-columns: 170px 1fr; gap: var(--space-4); align-items: baseline; border-top: 1px solid var(--line); padding-top: var(--space-4); }
+  .spec .eyebrow { line-height: 20px; }
+  .t-hero { font-family: var(--font-display); font-stretch: 112%; font-size: 64px; line-height: 1; font-weight: 650; letter-spacing: -.02em; }
+  .t-bn { font-family: var(--font-bangla); font-stretch: 108%; font-size: 40px; line-height: 1.4; font-weight: 600; }
+  .t-body { font-family: var(--font-bangla); font-size: 17px; line-height: 1.75; color: var(--ink); max-width: 62ch; }
+  .t-ui { font-size: 15px; line-height: 24px; max-width: 62ch; }
+  .t-data { font-family: var(--font-mono); font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+  /* trust + pathline */
+  .tags { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .tagx { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 10px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 500; border: 1px solid currentColor; }
+  .tagx svg { width: 16px; height: 16px; }
+  .tagx.off { color: var(--official); background: var(--official-tint); }
+  .tagx.com { color: var(--community); background: var(--community-tint); }
+  .tagx.ai { color: var(--ai); background: var(--ai-tint); border-style: dashed; }
+  .tagx em { font-style: normal; font-family: var(--font-mono); font-size: 11px; opacity: .85; }
+  .demo { padding: var(--space-5); display: grid; gap: var(--space-5); }
+  .path { position: relative; display: grid; gap: 0; }
+  .stn { display: grid; grid-template-columns: 40px 1fr; gap: var(--space-3); min-height: 74px; }
+  .rail { position: relative; display: flex; justify-content: center; }
+  .rail::before { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; border-radius: 4px; background: var(--line-strong); }
+  .stn.done .rail::before { background: var(--volt); }
+  .stn:first-child .rail::before { top: 14px; }
+  .stn:last-child .rail::before { bottom: calc(100% - 14px); }
+  .node { position: relative; z-index: 1; width: 22px; height: 22px; border-radius: 50%; margin-top: 3px; background: var(--surface); border: 4px solid var(--line-strong); }
+  .stn.done .node { background: var(--volt); border-color: var(--volt); }
+  .stn.now .node { border-color: var(--volt); box-shadow: var(--glow-volt); }
+  .stn.block .node { border-color: var(--danger); }
+  .stn .body { padding-bottom: var(--space-4); }
+  .stn .body b { font-family: var(--font-bangla); font-size: 17px; font-weight: 600; display: block; line-height: 1.6; }
+  .stn .body p { margin: 2px 0 8px; font-family: var(--font-bangla); font-size: 14px; color: var(--ink-muted); line-height: 1.7; }
+  .call { border-radius: var(--radius-md); padding: var(--space-4); display: grid; grid-template-columns: 24px 1fr; gap: var(--space-3); font-family: var(--font-bangla); font-size: 15px; line-height: 1.7; }
+  .call svg { width: 22px; height: 22px; margin-top: 2px; }
+  .call.warn { background: var(--warning-tint); color: var(--ink); border: 1px solid var(--warning); }
+  .call.warn svg { color: var(--warning); }
+  .call.dang { background: var(--danger-tint); color: var(--ink); border: 1px solid var(--danger); }
+  .call.dang svg { color: var(--danger); }
+  .call b { display: block; }
+  .call.warn b { color: var(--warning); }
+  .call.dang b { color: var(--danger); }
+  .btns { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+  .btn { height: var(--control-h); padding: 0 22px; border-radius: var(--radius-pill); font: 500 15px/1 var(--font-sans); display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--ink); }
+  .btn.primary { background: var(--volt); color: var(--on-volt); border-color: var(--volt); font-weight: 600; }
+  .btn.primary:focus-visible, .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  footer { margin-top: var(--space-8); display: flex; justify-content: space-between; color: var(--ink-faint); font-size: 12px; font-family: var(--font-mono); }
+  .toggle { font-family: var(--font-mono); font-size: 12px; height: 32px; padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--ink); cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="../project/assets/Logos/lifeops-lockup-night.svg" alt="LIFEOPS" id="hdrLogo">
+    <div style="display:flex;gap:12px;align-items:center"><span class="eyebrow">Brand board · Step 1</span><button class="toggle" id="tgl" type="button">Paper theme</button></div>
+  </header>
+
+  <section class="hero">
+    <div class="scan" aria-hidden="true"></div>
+    <div>
+      <img src="../project/assets/Logos/lifeops-lockup-night.svg" alt="LIFEOPS">
+      <div class="tag">Know before you go.<span>অফিসে যাওয়ার আগেই জানুন।</span></div>
+    </div>
+  </section>
+
+  <div class="eyebrow matra">01 · Logo</div>
+  <h2>Orbit — a route bends around a station<small>পথ বাঁক নিয়ে আপনার কাছে আসে। ভেতরের lime dot হলো সেই signal: এখন কী জরুরি।</small></h2>
+  <div class="grid g3">
+    <div class="tile night"><span class="eyebrow">Night lockup</span><div class="art"><img src="../project/assets/Logos/lifeops-lockup-night.svg" alt="LIFEOPS" style="width:90%"></div></div>
+    <div class="tile paper"><span class="eyebrow">Paper lockup</span><div class="art"><img src="../project/assets/Logos/lifeops-lockup-paper.svg" alt="LIFEOPS" style="width:90%"></div></div>
+    <div class="tile volt"><span class="eyebrow">Launch · on volt</span><div class="art"><img src="../project/assets/Logos/lifeops-lockup-mono-ink.svg" alt="LIFEOPS" style="width:90%"></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:var(--space-4)">
+    <div class="tile night"><span class="eyebrow">App icon · favicon</span>
+      <div class="icons">
+        <figure><img src="../project/assets/Logos/lifeops-app-icon-night.svg" width="120" alt=""><figcaption>Night</figcaption></figure>
+        <figure><img src="../project/assets/Logos/lifeops-app-icon-volt.svg" width="120" alt=""><figcaption>Volt</figcaption></figure>
+        <figure><img src="../project/assets/Logos/lifeops-favicon.svg" width="32" alt=""><figcaption>32</figcaption></figure>
+        <figure><img src="../project/assets/Logos/lifeops-favicon.svg" width="16" alt=""><figcaption>16</figcaption></figure>
+      </div>
+    </div>
+    <div class="tile night"><span class="eyebrow">Bangla lockup · mark</span>
+      <div class="icons" style="gap:var(--space-6)">
+        <div class="bn-lock"><img src="../project/assets/Logos/lifeops-mark-night.svg" width="60" alt=""><b>লাইফঅপস</b></div>
+        <figure><img src="../project/assets/Logos/lifeops-mark-night.svg" width="96" alt=""><figcaption>Mark</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="eyebrow matra">02 · Color</div>
+  <h2>Night first, one volt signal<small>প্রতিটা screen-এ শুধু একটা জিনিস lime: যেটা এখন করতে হবে।</small></h2>
+  <div class="card" id="palette"></div>
+
+  <div class="eyebrow matra">03 · Type</div>
+  <h2>Anek for both scripts, Geist for interface<small>বাংলা আর English একই design family-তে, তাই মেশানো লাইনও এক সুরে পড়ে।</small></h2>
+  <div class="card type">
+    <div class="spec" style="border-top:0;padding-top:0"><span class="eyebrow">Display · Anek Latin</span><div class="t-hero">Know before you go.</div></div>
+    <div class="spec"><span class="eyebrow">Bangla · Anek Bangla</span><div class="t-bn">আপনার ভর্তি পরিকল্পনা প্রস্তুত</div></div>
+    <div class="spec"><span class="eyebrow">Bangla body</span><div class="t-body">SSC certificate-এ নাম ‘Md. Rafi’, NID-তে ‘Mohammad Rafi’। আবেদনের আগে সংশোধন করুন — কীভাবে করবেন তা নিচে ধাপে ধাপে দেওয়া আছে।</div></div>
+    <div class="spec"><span class="eyebrow">Interface · Geist</span><div class="t-ui">Upload a notice, a PDF or a screenshot. We check it against your documents and against what people actually met at the office.</div></div>
+    <div class="spec"><span class="eyebrow">Data · Geist Mono</span><div class="t-data">৳ ১,২৫০ &nbsp;·&nbsp; REF 24-DU-0713 &nbsp;·&nbsp; 18 Jan 2027 &nbsp;·&nbsp; ৬ দিন বাকি</div></div>
+  </div>
+
+  <div class="eyebrow matra">04 · Signature</div>
+  <h2>Trust tiers, Pathline, callouts<small>প্রতিটা তথ্যের উৎস দেখানো হয়। AI-এর অনুমান সবসময় dashed, যাতে কখনো সত্যের মতো না দেখায়।</small></h2>
+  <div class="grid g2">
+    <div class="card demo">
+      <div class="tags">
+        <span class="tagx off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18v-7M14 18v-7M18 18v-7M6 18v-7M3 22h18M12 2l9 5H3z"/></svg>Official <em>· verified 14 Dec</em></span>
+        <span class="tagx com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Community <em>· ৪২ জন</em></span>
+        <span class="tagx ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-dasharray="3 3"><circle cx="12" cy="12" r="9"/></svg>AI estimate <em>· যাচাই করুন</em></span>
+      </div>
+      <div class="path">
+        <div class="stn done"><div class="rail"><span class="node"></span></div><div class="body"><b>Eligibility যাচাই</b><p>GPA ৫.০০ — ক, খ, গ unit-এ apply করা যাবে।</p></div></div>
+        <div class="stn now"><div class="rail"><span class="node"></span></div><div class="body"><b>নামের অমিল ঠিক করুন</b><p>SSC আর NID-তে নাম আলাদা। এই unit-এ এটা নিয়ে সমস্যা হয়েছে।</p><span class="tagx com" style="height:26px;font-size:12px"><em style="opacity:1">Community · ৪২ জন</em></span></div></div>
+        <div class="stn"><div class="rail"><span class="node"></span></div><div class="body"><b>Application fee জমা</b><p>৳ ১,২৫০ — শুধু official payment link-এ।</p></div></div>
+        <div class="stn block"><div class="rail"><span class="node"></span></div><div class="body"><b>Admit card download</b><p>আগের ধাপ শেষ না হলে খুলবে না।</p></div></div>
+      </div>
+    </div>
+    <div class="card demo" style="align-content:start">
+      <div class="call warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><div><b>নামের বানানে অমিল</b>SSC certificate-এ ‘Md. Rafi’, NID-তে ‘Mohammad Rafi’। এখনও ৬ দিন আছে — সংশোধনের process দেখুন।</div></div>
+      <div class="call dang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4M12 16h.01"/></svg><div><b>Scam Shield: সন্দেহজনক link</b>এই payment link official website-এর না। এখানে টাকা পাঠাবেন না।</div></div>
+      <div class="btns"><button class="btn primary" type="button">Notice upload করুন</button><button class="btn" type="button">Document vault</button></div>
+    </div>
+  </div>
+
+  <footer><span>LIFEOPS · Brand & Design System · v1</span><span>Night / Paper · WCAG AA checked</span></footer>
+</div>
+<script>
+  var NAMES = [['canvas','Canvas'],['surface','Surface'],['surface-raised','Raised'],['ink','Ink'],['ink-muted','Ink muted'],['volt','Volt'],['official','Official'],['community','Community'],['ai','AI estimate'],['warning','Warning'],['danger','Danger'],['line-strong','Line strong']];
+  function paint() {
+    var cs = getComputedStyle(document.documentElement);
+    var theme = document.documentElement.getAttribute('data-theme');
+    var h = '<div class="themebar"><span class="eyebrow">' + (theme === 'dark' ? 'Night theme' : 'Paper theme') + '</span><span class="eyebrow">Text pairs ≥ 4.5 : 1</span></div><div class="pal">';
+    NAMES.forEach(function (n) {
+      var v = cs.getPropertyValue('--' + n[0]).trim();
+      h += '<div class="sw"><div class="chip" style="background:' + v + '"></div><div class="meta"><b>' + n[1] + '</b><code>' + v + '</code></div></div>';
+    });
+    document.getElementById('palette').innerHTML = h + '</div>';
+  }
+  document.getElementById('tgl').addEventListener('click', function () {
+    var r = document.documentElement, dark = r.getAttribute('data-theme') === 'dark';
+    r.setAttribute('data-theme', dark ? 'light' : 'dark');
+    this.textContent = dark ? 'Night theme' : 'Paper theme';
+    document.getElementById('hdrLogo').src = '../project/assets/Logos/lifeops-lockup-' + (dark ? 'paper' : 'night') + '.svg';
+    paint();
+  });
+  paint();
+</script>
+</body>
+</html>

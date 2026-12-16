@@ -1,0 +1,133 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-16T06:37:11Z"
+  },
+  "title": "LIFEOPS Brand & Design System",
+  "namespace": "Lifeops",
+  "libraries": [],
+  "sections": {},
+  "groups": [
+    "Logos"
+  ],
+  "assetGroups": {
+    "Logos": {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "lifeops-lockup-night.svg",
+        "lifeops-lockup-paper.svg",
+        "lifeops-mark-night.svg",
+        "lifeops-mark-paper.svg",
+        "lifeops-app-icon-night.svg",
+        "lifeops-app-icon-volt.svg",
+        "lifeops-favicon.svg",
+        "lifeops-wordmark-night.svg",
+        "lifeops-wordmark-paper.svg",
+        "lifeops-lockup-mono-ink.svg",
+        "lifeops-lockup-mono-snow.svg",
+        "lifeops-mark-mono-ink.svg",
+        "lifeops-mark-mono-snow.svg",
+        "lifeops-wordmark-mono-ink.svg"
+      ],
+      "files": {
+        "lifeops-lockup-night.svg": {
+          "name": "lifeops-lockup-night.svg",
+          "blob": "eebb396dc04907d55d634e42fb492ea2",
+          "size": 1951,
+          "type": "image/svg+xml"
+        },
+        "lifeops-lockup-paper.svg": {
+          "name": "lifeops-lockup-paper.svg",
+          "blob": "1ac32411e4820d837997d07dafb3121d",
+          "size": 2019,
+          "type": "image/svg+xml"
+        },
+        "lifeops-mark-night.svg": {
+          "name": "lifeops-mark-night.svg",
+          "blob": "bd4be8ebc214fd344a465d30f72418d0",
+          "size": 529,
+          "type": "image/svg+xml"
+        },
+        "lifeops-mark-paper.svg": {
+          "name": "lifeops-mark-paper.svg",
+          "blob": "5aa5bc7bdef86b26473f7a6d1bbe0d33",
+          "size": 563,
+          "type": "image/svg+xml"
+        },
+        "lifeops-app-icon-night.svg": {
+          "name": "lifeops-app-icon-night.svg",
+          "blob": "6bf875a0b5706e951237a29463191bf8",
+          "size": 652,
+          "type": "image/svg+xml"
+        },
+        "lifeops-app-icon-volt.svg": {
+          "name": "lifeops-app-icon-volt.svg",
+          "blob": "3d43d6dbb6759bc32e6d958706279d39",
+          "size": 652,
+          "type": "image/svg+xml"
+        },
+        "lifeops-favicon.svg": {
+          "name": "lifeops-favicon.svg",
+          "blob": "39f396434d3b758b104f15e2868aadd4",
+          "size": 652,
+          "type": "image/svg+xml"
+        },
+        "lifeops-wordmark-night.svg": {
+          "name": "lifeops-wordmark-night.svg",
+          "blob": "fc5457faa3c7d365f2da1a95bbc9aec3",
+          "size": 1502,
+          "type": "image/svg+xml"
+        },
+        "lifeops-wordmark-paper.svg": {
+          "name": "lifeops-wordmark-paper.svg",
+          "blob": "90495bfb4743adc0706f9eeb32d33175",
+          "size": 1536,
+          "type": "image/svg+xml"
+        },
+        "lifeops-lockup-mono-ink.svg": {
+          "name": "lifeops-lockup-mono-ink.svg",
+          "blob": "b72d0fb7196497ab8c7f93d6787cbeca",
+          "size": 1951,
+          "type": "image/svg+xml"
+        },
+        "lifeops-lockup-mono-snow.svg": {
+          "name": "lifeops-lockup-mono-snow.svg",
+          "blob": "aa4c1199263865168690fc61797280b6",
+          "size": 1951,
+          "type": "image/svg+xml"
+        },
+        "lifeops-mark-mono-ink.svg": {
+          "name": "lifeops-mark-mono-ink.svg",
+          "blob": "3c942dede92b8d9bc0a8cc472995af1a",
+          "size": 529,
+          "type": "image/svg+xml"
+        },
+        "lifeops-mark-mono-snow.svg": {
+          "name": "lifeops-mark-mono-snow.svg",
+          "blob": "d9cbbc30629f09c9f473033d8cdd61e1",
+          "size": 529,
+          "type": "image/svg+xml"
+        },
+        "lifeops-wordmark-mono-ink.svg": {
+          "name": "lifeops-wordmark-mono-ink.svg",
+          "blob": "42ca54b9375c1ba0f92f58cd25751754",
+          "size": 1502,
+          "type": "image/svg+xml"
+        }
+      }
+    }
+  },
+  "blobs": {},
+  "docs": {
+    "sections": []
+  },
+  "lastChange": {
+    "by": "Mahfuz",
+    "at": "2026-12-16T06:37:11Z",
+    "via": "Claude Code",
+    "note": "Step 1 — brand identity: Orbit logo, Night/Paper palette, type, tokens, brand book, cover."
+  }
+}

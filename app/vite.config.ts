@@ -1,0 +1,42 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// LifeOps v2 · Shapla Aurora
+// The service worker precaches the whole app (fonts included), so the crisis
+// screens and the Medical ID still open without a connection.
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'auto',
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      manifest: {
+        name: 'LifeOps — From notice to done',
+        short_name: 'LifeOps',
+        description: 'LifeOps turns official notices into clear step-by-step plans, keeps your documents ready, reminds you before every deadline, and gets you help fast in an emergency. In English and Bangla.',
+        lang: 'en',
+        dir: 'ltr',
+        theme_color: '#06070F',
+        background_color: '#06070F',
+        display: 'standalone',
+        orientation: 'any',
+        start_url: '/',
+        scope: '/',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        navigateFallback: 'index.html',
+        importScripts: ['sw-notify.js'],
+      },
+    }),
+  ],
+  server: { port: 5173 },
+  preview: { port: 4173 },
+});

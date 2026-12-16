@@ -1,0 +1,120 @@
+/* ============ Shapla Day: light-theme surfaces ============
+   Tokens do most of the work (tokens.css). These rules cover the few
+   surfaces that were painted for the night sky. Crisis mode stays dark. */
+
+:root[data-theme='light']:not([data-mode='crisis']) {
+  /* sky */
+  .aurora .b1 {
+    background: rgba(109, 92, 245, 0.16);
+  }
+  .aurora .b2 {
+    background: rgba(18, 207, 160, 0.14);
+  }
+  .aurora .b3 {
+    background: rgba(240, 86, 159, 0.12);
+  }
+  .aurora .dots {
+    background-image: radial-gradient(rgba(24, 27, 58, 0.06) 1px, transparent 1px);
+  }
+
+  /* cards */
+  .glass {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.74));
+    box-shadow: var(--card-shadow);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .glass {
+      background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(109, 92, 245, calc(0.07 * var(--lit, 0))), transparent 70%),
+        linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.74));
+    }
+  }
+  .holo {
+    box-shadow: 0 18px 40px -22px rgba(109, 92, 245, 0.5);
+  }
+  .holo > .in {
+    background: radial-gradient(120% 90% at 100% 0%, rgba(109, 92, 245, 0.1), transparent 60%), linear-gradient(165deg, #ffffff, #f8f7fd);
+  }
+  .holo.warm {
+    box-shadow: 0 18px 40px -22px rgba(240, 86, 159, 0.45);
+  }
+  .holo.warm > .in {
+    background: radial-gradient(120% 90% at 100% 0%, rgba(242, 169, 59, 0.14), transparent 60%), linear-gradient(165deg, #ffffff, #fdf9f3);
+  }
+
+  /* controls */
+  .ib:not(.ask-btn):not(.add),
+  .chip,
+  .input {
+    background: rgba(255, 255, 255, 0.85);
+  }
+  .bg {
+    background: rgba(255, 255, 255, 0.85);
+  }
+  .bp {
+    color: #04201a;
+    box-shadow: 0 12px 26px -12px rgba(18, 180, 140, 0.6);
+  }
+  .bw {
+    color: var(--on-snow);
+  }
+  .sw {
+    background: var(--ink);
+    color: #fff;
+  }
+  .seg {
+    background: rgba(24, 27, 58, 0.04);
+  }
+  .seg button[aria-pressed='true'] {
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(24, 27, 58, 0.12);
+  }
+  .switch::after {
+    box-shadow: 0 1px 3px rgba(24, 27, 58, 0.25);
+  }
+  .input::-webkit-calendar-picker-indicator {
+    filter: none;
+  }
+
+  /* chrome */
+  .foot {
+    background: linear-gradient(rgba(244, 243, 250, 0), var(--night) 35%);
+  }
+  .nav {
+    box-shadow: 0 16px 36px -16px rgba(24, 27, 58, 0.28);
+  }
+  .sheet {
+    background: linear-gradient(180deg, #ffffff, #f7f6fc 55%);
+    box-shadow: 0 -20px 50px rgba(24, 27, 58, 0.16);
+  }
+  .sheet-layer {
+    background: rgba(20, 22, 43, 0.38);
+  }
+  .toast {
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 16px 36px -14px rgba(24, 27, 58, 0.3);
+  }
+  @media (min-width: 1024px) {
+    .side {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.6));
+    }
+  }
+
+  /* screen details */
+  .msg.me {
+    background: var(--ink);
+    color: #fff;
+  }
+  .step-dot {
+    background: #fff;
+  }
+  .bell-dot {
+    box-shadow: 0 0 0 2px var(--night);
+  }
+  .day.today,
+  .day.today .dname {
+    color: #06231c;
+  }
+  .group-btn {
+    background: #fff;
+  }
+}

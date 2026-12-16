@@ -1,0 +1,142 @@
+/* LifeOps v2 · Shapla Aurora — design tokens
+   Every colour has one meaning (UX rule 3):
+   jade = do / done · iris = AI says · shapla = holographic glow · saffron = take care · ember = danger / emergency */
+
+@property --p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+:root {
+  /* surfaces */
+  --night: #06070f;
+  --night-hi: #13162d;
+  --night-lo: #0a0c19;
+  --night-panel: rgba(15, 17, 34, 0.82);
+  --crisis: #0d0609;
+  --crisis-panel: rgba(20, 14, 22, 0.8);
+  --snow: #f4f5ff;
+  --paper: #f4f2eb;
+  --paper-ink: #1a1c2b;
+  --paper-line: #dcd9cf;
+
+  /* text */
+  --ink: #eef0ff;
+  --ink-2: #c9cce0;
+  --ink-done: #b8bcd6;
+  --ink-3: #9aa0bf;
+  --ink-4: #8a90b3;
+  --ink-5: #7c82a6;
+  --crisis-mut: #c9a0a8;
+
+  /* meaning */
+  --jade: #2ef2c0;
+  --jade-ink: #5ff7d2;
+  --iris: #8b7bff;
+  --iris-ink: #bdb3ff;
+  --shapla: #ff6fb5;
+  --shapla-ink: #ff9acb;
+  --saffron: #ffc15e;
+  --saffron-ink: #ffcf7d;
+  --ember: #ff4d5e;
+  --ember-ink: #ff8f9b;
+  --sky: #6fb4ff;
+  --sky-ink: #9ccbff;
+  --cyan: #6fd3ff;
+
+  /* signature gradients */
+  --g-holo: linear-gradient(120deg, #2ef2c0, #6fa2ff 40%, #b07cff 70%, #ff6fb5);
+  --g-text: linear-gradient(100deg, #2ef2c0, #8fb4ff 50%, #d58bff);
+  --g-primary: linear-gradient(110deg, #2ef2c0, #6fd3ff);
+  --g-ember: linear-gradient(110deg, #d92340, #d2471f);
+  --g-ai: linear-gradient(135deg, #8b7bff, #ff6fb5);
+  --g-avatar: linear-gradient(135deg, #2ef2c0, #8b7bff);
+
+  /* overlays: white on dark, ink on light (rgb triplet for rgba(var(--fg), a)) */
+  --fg: 255, 255, 255;
+  --track: rgba(255, 255, 255, 0.08);
+  --surface-1: rgba(255, 255, 255, 0.04);
+  --on-snow: #0d0609;
+  --chip-ink: #dde0f5;
+  --g-progress: linear-gradient(90deg, #2ef2c0, #8b7bff);
+  --guide-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --card-shadow: none;
+
+  /* lines */
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.13);
+  --line-3: rgba(255, 255, 255, 0.18);
+
+  /* shape */
+  --r-sm: 14px;
+  --r-md: 18px;
+  --r-lg: 22px;
+  --r-xl: 26px;
+
+  /* type */
+  --font: 'Anek Bangla Variable', 'Anek Bangla', 'Noto Sans Bengali', system-ui, sans-serif;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fast: 140ms;
+  --base: 220ms;
+  --slow: 420ms;
+
+  /* layout */
+  --side-w: 272px;
+  --col: 520px;
+  --col-desk: 600px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+/* ============ Shapla Day — light theme ============
+   Same meanings, same signature gradient; deeper inks so small text passes
+   WCAG AA on white. Crisis screens stay dark on purpose: maximum contrast,
+   no glare, and an unmistakable "you are in emergency mode". */
+:root[data-theme='light']:not([data-mode='crisis']) {
+  color-scheme: light;
+  --night: #f4f3fa;
+  --night-hi: #ffffff;
+  --night-lo: #f7f6fc;
+  --night-panel: rgba(255, 255, 255, 0.9);
+  --snow: #14162b;
+  --on-snow: #ffffff;
+
+  --ink: #14162b;
+  --ink-2: #33375a;
+  --ink-done: #4a4f72;
+  --ink-3: #555a7c;
+  --ink-4: #62678a;
+  --ink-5: #6e7394;
+
+  --jade: #12cfa0;
+  --jade-ink: #057a5e;
+  --iris: #6d5cf5;
+  --iris-ink: #4d3bd6;
+  --shapla: #f0569f;
+  --shapla-ink: #b72a72;
+  --saffron: #f2a93b;
+  --saffron-ink: #8f5600;
+  --ember: #e8344a;
+  --ember-ink: #c4233a;
+  --sky: #3d8ff0;
+  --sky-ink: #1b5fb8;
+  --cyan: #2fb4e6;
+
+  --g-text: linear-gradient(100deg, #08a983, #4a64f0 50%, #a43fd9);
+  --g-primary: linear-gradient(110deg, #19d9a8, #45c3f2);
+  --g-progress: linear-gradient(90deg, #12cfa0, #6d5cf5);
+
+  --fg: 24, 27, 58;
+  --track: rgba(24, 27, 58, 0.08);
+  --surface-1: rgba(24, 27, 58, 0.03);
+  --chip-ink: #33375a;
+  --guide-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --card-shadow: 0 1px 2px rgba(24, 27, 58, 0.04), 0 10px 28px -14px rgba(24, 27, 58, 0.16);
+
+  --line: rgba(24, 27, 58, 0.08);
+  --line-2: rgba(24, 27, 58, 0.12);
+  --line-3: rgba(24, 27, 58, 0.18);
+}

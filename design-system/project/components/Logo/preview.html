@@ -1,0 +1,153 @@
+<!-- @dsCard group="Brand" height=1180 subtitle="Orbit mark, rail wordmark, app icon, rules" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Logo — preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,100..800&family=Anek+Latin:wdth,wght@75..125,100..800&family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  #root { display: grid; gap: var(--space-4); padding: var(--space-4); }
+  .tile { position: relative; border-radius: var(--radius-lg); background: var(--canvas); color: var(--ink); border: 1px solid var(--line); overflow: hidden; padding: var(--space-5); }
+  .tile.surface { background: var(--surface); }
+  .eyebrow { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-muted); }
+  .matra { border-top: 1px solid var(--line); padding-top: var(--space-2); }
+  .note { font-size: 13px; line-height: 20px; color: var(--ink-muted); margin: var(--space-2) 0 0; max-width: 46ch; }
+  .ln { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+  .dot { fill: var(--volt); }
+  [data-theme="light"] .dot { stroke: var(--ink); stroke-width: 2; }
+  .hero { min-height: 300px; display: grid; place-items: center; padding: var(--space-7) var(--space-5);
+    background-color: var(--canvas);
+    background-image: radial-gradient(circle at 68% 42%, #c8f25c1f 0, transparent 46%), radial-gradient(var(--line) 1px, transparent 1.4px);
+    background-size: 100% 100%, 24px 24px; }
+  .hero svg { width: min(560px, 86%); height: auto; display: block; }
+  .hero .tag { margin-top: var(--space-5); font-family: var(--font-display); font-stretch: 112%; font-size: 20px; font-weight: 600; letter-spacing: -.01em; text-align: center; }
+  .hero .tag span { display: block; font-family: var(--font-bangla); font-stretch: 100%; font-weight: 500; font-size: 15px; color: var(--ink-muted); margin-top: 4px; letter-spacing: 0; }
+  .corner { position: absolute; top: var(--space-4); left: var(--space-5); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-4); }
+  .center { display: grid; place-items: center; min-height: 180px; }
+  .paper { display: flex; flex-direction: column; }
+  .paper .center { flex: 1; }
+  .monos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-3); }
+  .monos span { display: grid; place-items: center; padding: var(--space-4) var(--space-3); border-radius: var(--radius-md); background: var(--canvas); border: 1px solid var(--line); }
+  .monos svg { width: 100%; max-width: 170px; height: auto; }
+  .monos .dot { stroke: none; }
+  .center svg { width: min(360px, 90%); height: auto; }
+  .build svg { width: 100%; max-width: 330px; height: auto; display: block; margin: var(--space-3) auto 0; }
+  .grid-l { stroke: var(--line); stroke-width: .12; }
+  .guide { fill: none; stroke: var(--official); stroke-width: .28; stroke-dasharray: .9 .9; }
+  .lbl { font-family: var(--font-mono); font-size: 2.1px; font-weight: 600; letter-spacing: .08px; fill: var(--official); text-transform: uppercase; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-end; margin-top: var(--space-4); }
+  .icon { display: grid; gap: var(--space-2); justify-items: center; }
+  .icon small { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+  .bn { display: flex; align-items: center; gap: 14px; }
+  .bn svg { width: 46px; height: 46px; }
+  .bn b { font-family: var(--font-bangla); font-stretch: 112%; font-weight: 560; font-size: 38px; line-height: 1.2; }
+  .clear { display: inline-block; padding: 26px; outline: 1px dashed var(--official); outline-offset: 0; border-radius: 4px; margin-top: var(--space-3); position: relative; }
+  .clear svg { width: 260px; height: auto; display: block; outline: 1px solid var(--line); }
+  .x { position: absolute; font-family: var(--font-mono); font-size: 10px; color: var(--official); }
+  .mins { display: flex; gap: var(--space-5); align-items: flex-end; margin-top: var(--space-4); }
+  .donts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); margin-top: var(--space-3); }
+  .dont { border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-3); background: var(--surface-sunken); }
+  .dont .ex { height: 46px; display: grid; place-items: center; }
+  .dont .ex svg { width: 130px; height: auto; }
+  .dont p { margin: var(--space-2) 0 0; font-size: 12px; line-height: 16px; color: var(--ink-muted); display: flex; gap: 6px; align-items: flex-start; }
+  .dont p b { color: var(--danger); font-weight: 600; flex: none; }
+  .fake { font-family: var(--font-sans); font-weight: 700; font-size: 22px; letter-spacing: .02em; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+  var ROUTE = 'M13 13V29a22 22 0 0 0 22 22H51';
+  var STATION = 'M35 13H41a10 10 0 0 1 10 10V29a10 10 0 0 1-10 10H35a10 10 0 0 1-10-10V23a10 10 0 0 1 10-10Z';
+  var LETTERS = [
+    [0, 'M3 3V27a10 10 0 0 0 10 10H27'],
+    [38, 'M3 3V37'],
+    [56, 'M3 37V13a10 10 0 0 1 10-10H27M3 20H22'],
+    [95, 'M27 3H13a10 10 0 0 0-10 10V27a10 10 0 0 0 10 10H27M3 20H22'],
+    [137, 'M15 3H25a12 12 0 0 1 12 12V25a12 12 0 0 1-12 12H15a12 12 0 0 1-12-12V15a12 12 0 0 1 12-12Z', true],
+    [189, 'M3 37V13a10 10 0 0 1 10-10H20.5a8.5 8.5 0 0 1 0 17H3'],
+    [229, 'M30 3H12.5a8.5 8.5 0 0 0 0 17H21.5a8.5 8.5 0 0 1 0 17H4']
+  ];
+  function mark(opts) {
+    opts = opts || {};
+    var dotStyle = opts.dot ? ' style="fill:' + opts.dot + '"' : '';
+    return '<path class="ln" d="' + ROUTE + '"/><path class="ln" d="' + STATION + '"/><circle class="dot" cx="38" cy="26" r="4.6"' + dotStyle + '/>';
+  }
+  function word(opts) {
+    opts = opts || {};
+    return LETTERS.map(function (l) {
+      var s = '<path class="ln" transform="translate(' + l[0] + ' 0)" d="' + l[1] + '"/>';
+      if (l[2]) s += '<circle class="dot" cx="' + (l[0] + 20) + '" cy="20" r="5"' + (opts.dot ? ' style="fill:' + opts.dot + '"' : '') + '/>';
+      return s;
+    }).join('');
+  }
+  function lockup(opts) {
+    return '<svg viewBox="0 0 323 44" role="img" aria-label="LIFEOPS"' + (opts && opts.style ? ' style="' + opts.style + '"' : '') + '><g transform="translate(-10 -10)">' + mark(opts) + '</g><g transform="translate(60 2)">' + word(opts) + '</g></svg>';
+  }
+  function markSvg(size, extra) {
+    return '<svg viewBox="10 10 44 44" width="' + size + '" height="' + size + '" role="img" aria-label="LIFEOPS">' + mark() + (extra || '') + '</svg>';
+  }
+  function appIcon(bg, size, theme, k, sw, r) {
+    k = k || 0.82; sw = sw || 6; r = r || 4.6;
+    var t = 32 - 32 * k;
+    var line = theme === 'volt' ? 'var(--on-volt)' : '#eef2ec';
+    var dot = theme === 'volt' ? 'var(--on-volt)' : 'var(--volt)';
+    var st = 'fill:none;stroke:' + line + ';stroke-width:' + sw + ';stroke-linecap:round;stroke-linejoin:round';
+    var edge = theme === 'volt' ? '' : ' stroke="var(--line-strong)" stroke-opacity=".55" stroke-width="' + (size < 40 ? 1.6 : 0.6) + '"';
+    return '<svg viewBox="0 0 64 64" width="' + size + '" height="' + size + '" role="img" aria-label="LIFEOPS app icon"><rect x=".3" y=".3" width="63.4" height="63.4" rx="14.3" fill="' + bg + '"' + edge + '/><g transform="translate(' + t + ' ' + t + ') scale(' + k + ')"><path style="' + st + '" d="' + ROUTE + '"/><path style="' + st + '" d="' + STATION + '"/><circle cx="38" cy="26" r="' + r + '" style="fill:' + dot + '"/></g></svg>';
+  }
+
+  var grid = '';
+  for (var i = 10; i <= 54; i += 4) grid += '<line class="grid-l" x1="' + i + '" y1="8" x2="' + i + '" y2="56"/><line class="grid-l" x1="8" y1="' + i + '" x2="56" y2="' + i + '"/>';
+  var build = '<svg viewBox="4 4 56 56" role="img" aria-label="Mark construction">' + grid + mark() +
+    '<circle class="guide" cx="35" cy="29" r="22"/><circle class="guide" cx="35" cy="29" r="10"/>' +
+    '<circle cx="35" cy="29" r=".7" style="fill:var(--official)"/>' +
+    '<text class="lbl" x="5.5" y="7.6">stroke 6 · one pen</text>' +
+    '<text class="lbl" x="43" y="7.6">signal ⌀9.2</text>' +
+    '<text class="lbl" x="5.5" y="58.6">route r22</text>' +
+    '<text class="lbl" x="36.4" y="33">centre</text>' +
+    '<text class="lbl" x="45.5" y="58.6">corner r10</text></svg>' +
+    '<p class="note">Route r22 = station corner r10 + stroke 6 + gap 6, so both bends share one centre. The same pen draws every letter of the wordmark.</p>';
+
+  var html = '';
+  html += '<section class="tile hero" data-theme="dark"><span class="eyebrow corner">Primary lockup · Night</span><div>' + lockup() +
+    '<div class="tag">Know before you go.<span>অফিসে যাওয়ার আগেই জানুন।</span></div></div></section>';
+
+  html += '<div class="two">' +
+    '<section class="tile paper" data-theme="light"><div class="eyebrow matra">Paper · signal dot keeps an ink ring</div><div class="center">' + lockup() + '</div>' +
+    '<div class="eyebrow matra">Mono · one ink, for stamps, print and fax</div><div class="monos"><span data-theme="light" class="mono-ink">' + lockup({ dot: 'var(--ink)' }) + '</span><span data-theme="dark" class="mono-snow">' + lockup({ dot: 'var(--ink)' }) + '</span></div></section>' +
+    '<section class="tile surface build" data-theme="dark"><div class="eyebrow matra">Construction · route bends around the station</div>' + build + '</section>' +
+    '</div>';
+
+  html += '<section class="tile surface"><div class="eyebrow matra">App icon · favicon · Bangla lockup</div><div class="row">' +
+    '<div class="icon">' + appIcon('#0c1311', 112, 'night') + '<small>Night</small></div>' +
+    '<div class="icon">' + appIcon('var(--volt)', 112, 'volt') + '<small>Volt</small></div>' +
+    '<div class="icon">' + appIcon('#0c1311', 32, 'night', 0.96, 8, 5.6) + '<small>32</small></div>' +
+    '<div class="icon">' + appIcon('#0c1311', 16, 'night', 0.96, 8, 5.6) + '<small>16</small></div>' +
+    '<div class="icon"><div class="bn">' + markSvg(46) + '<b lang="bn">লাইফঅপস</b></div><small>Bangla name, set in Anek Bangla</small></div>' +
+    '</div></section>';
+
+  html += '<div class="two">' +
+    '<section class="tile surface"><div class="eyebrow matra">Clear space · minimum size</div>' +
+    '<div class="clear"><span class="x" style="top:4px;left:50%;transform:translateX(-50%)">x</span><span class="x" style="left:6px;top:50%;transform:translateY(-50%)">x</span>' + lockup() + '</div>' +
+    '<p class="note">x = the width of the station (the O). Keep it clear on every side.</p>' +
+    '<div class="mins"><div class="icon">' + lockup({ style: 'width:112px' }) + '<small>lockup ≥ 112px</small></div><div class="icon">' + markSvg(20) + '<small>mark ≥ 20px</small></div><div class="icon">' + appIcon('#0c1311', 16, 'night', 0.96, 8, 5.6) + '<small>favicon file &lt; 20px</small></div></div>' +
+    '</section>' +
+    '<section class="tile surface"><div class="eyebrow matra">Never</div><div class="donts">' +
+    '<div class="dont"><div class="ex">' + lockup({ dot: 'var(--danger)' }) + '</div><p><b>✕</b>Recolour the signal. The dot is volt, or the line ink in mono.</p></div>' +
+    '<div class="dont"><div class="ex"><span class="fake">LIFEOPS</span></div><p><b>✕</b>Type the name in a font. Use the drawn wordmark.</p></div>' +
+    '<div class="dont"><div class="ex">' + lockup({ style: 'filter:drop-shadow(0 0 8px var(--volt))' }) + '</div><p><b>✕</b>Add glow, gradient or outline to the logo itself.</p></div>' +
+    '<div class="dont"><div class="ex">' + lockup({ style: 'transform:scaleX(1.35);width:96px' }) + '</div><p><b>✕</b>Stretch, condense or rotate it.</p></div>' +
+    '</div></section></div>';
+
+  document.getElementById('root').innerHTML = html;
+})();
+</script>
+</body>
+</html>

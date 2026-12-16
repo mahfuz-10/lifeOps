@@ -1,0 +1,57 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LIFEOPS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,100..800&family=Anek+Latin:wdth,wght@75..125,100..800&family=Geist:wght@100..900&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  .cover { position: relative; width: 960px; height: 288px; overflow: hidden; }
+  .art { position: absolute; top: 0; left: 480px; width: 480px; height: 288px; overflow: hidden; }
+  .art svg { display: block; width: 480px; height: 288px; }
+  .volt { fill: var(--volt); }
+  .deep { fill: var(--surface-inverse); }
+  .gov { fill: var(--official); }
+  .crowd { fill: var(--community); }
+  .station { rx: var(--radius-xl); }
+  .slab { rx: var(--radius-lg); }
+  .pill { rx: calc(var(--space-7) / 2); }
+  .line { fill: none; stroke-width: var(--space-2); stroke-linecap: round; }
+  .line.deep { stroke: var(--surface-inverse); fill: none; }
+  .line.gov { stroke: var(--official); fill: none; }
+  .line.crowd { stroke: var(--community); fill: none; }
+  .words { position: absolute; left: var(--space-6); bottom: var(--space-6); max-width: 440px; }
+  .name { margin: 0; font-family: var(--font-display); font-stretch: 112%; font-size: 100px; line-height: .92; font-weight: 650; letter-spacing: -.02em; color: var(--ink); }
+  .tag { margin: var(--space-3) 0 0 4px; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      volt 200×200 station bled off the top (the signal, largest) · surface-inverse 116-wide slab bled off the bottom (the deep ink) · official 72×136 bled off the top-right corner · community 80-wide pill bled off the top (small) — ≈27% of 960×288 with the lines
+  arrangement one station slab with satellites: offset satellites on the left (slab low, pill high and inset, never stacked on one axis), official sliver off the right edge; every block clear of x=480
+  pattern     the logo's own motif, "a route bends around a station": three transit lines (surface-inverse, official, community) run down, bend concentrically around the station's corner and leave off the right edge
+  scales      line stroke space-2, gap space-4, pitch space-5; first line space-5 − half stroke off the block; station corner radius-xl, slab radius-lg, pill rx = half of space-7
+-->
+<rect class="volt station" x="232" y="-16" width="200" height="200" rx="28"/>
+<rect class="gov slab" x="448" y="-16" width="72" height="136" rx="20"/>
+<rect class="deep slab" x="16" y="96" width="116" height="224" rx="20"/>
+<rect class="crowd pill" x="64" y="-24" width="80" height="96" rx="24"/>
+<path class="line deep" d="M212 -8V156a48 48 0 0 0 48 48H488"/>
+<path class="line gov" d="M188 -8V156a72 72 0 0 0 72 72H488"/>
+<path class="line crowd" d="M164 -8V156a96 96 0 0 0 96 96H488"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">LIFEOPS</h1>
+<p class="tag">Know before you go · <span lang="bn">অফিসে যাওয়ার আগেই জানুন</span></p>
+</div>
+</div>
+</body>
+</html>
