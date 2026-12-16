@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { Icon, type IconName } from '../components/Icon';
 import { BackButton } from '../components/bits';
 import { tr } from '../lib/i18n';
 import { mapsEmbedUrl, mapsSearchUrl, useOnline, useWhere, type Where } from '../lib/nearby';
 import { useStore } from '../state/store';
+import { bn, bnKm, clock } from '../lib/bn';
+import { directionsUrl, geocodeArea, nearbyPlaces, placeEmbedUrl, type Place, type PlaceResult } from '../lib/places';
 
 type Kind = 'hospital' | 'pharmacy' | 'police' | 'fire';
 
@@ -85,6 +88,13 @@ export default function MapScreen() {
   const { state } = useStore();
   const online = useOnline();
   const { where, retry } = useWhere(state.profile.area);
+  const [focus, setFocus] = useState<Place | null>(null);
+  const [lastKind, setLastKind] = useState(raw);
+  if (raw !== lastKind) {
+    setLastKind(raw);
+    setFocus(null);
+  }
+  const list = usePlaces((raw ?? 'hospital') as Kind, where);
   const KINDS = kinds();
   if (raw && !(raw in KINDS)) return <Navigate to="/sos/map/hospital" replace />;
   const kind = (raw ?? 'hospital') as Kind;
@@ -107,9 +117,9 @@ export default function MapScreen() {
           </div>
         ) : (
           <iframe
-            key={`${kind}-${where.kind}`}
-            title={k.near}
-            src={mapsEmbedUrl(k.query, where)}
+            key={focus ? focus.id : `${kind}-${where.kind}`}
+            title={focus ? focus.name : k.near}
+            src={focus ? placeEmbedUrl(focus) : mapsEmbedUrl(k.query, where)}
             loading="eager"
             referrerPolicy="no-referrer-when-downgrade"
           />
@@ -156,9 +166,21 @@ export default function MapScreen() {
           </div>
         </div>
 
+        <NearbyList
+          kind={kind}
+          label={k.label}
+          state={list}
+          focus={focus}
+          onFocus={(p) => {
+            setFocus(p);
+            if (window.innerWidth < 1024) window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onLocate={retry}
+        />
+
         <div className="col" style={{ gap: 10 }}>
-          <a className="btn be" href={mapsSearchUrl(k.query, where)} target="_blank" rel="noopener noreferrer">
-            <Icon name="navigate" /> {tr('Google Maps-এ খুলুন ও রাস্তা দেখুন', 'Open in Google Maps for directions')}
+          <a className="btn bg" href={mapsSearchUrl(k.query, where)} target="_blank" rel="noopener noreferrer">
+            <Icon name="navigate" /> {tr('Google Maps-এ আরও দেখুন', 'See more in Google Maps')}
           </a>
           <a className="btn bw call-row" href={`tel:${k.call.number}`}>
             <Icon name="phone" />
@@ -180,11 +202,195 @@ export default function MapScreen() {
         <p className="sm mut map-note">
           <Icon name="lock" size={14} />{' '}
           {tr(
-            'ম্যাপ দেখাতে শুধু এই পাতায় আপনার লোকেশন Google Maps-এ যায়। LifeOps কোথাও রাখে না।',
-            'Your location goes to Google Maps only to show this map. LifeOps does not keep it.',
+            'কাছের জায়গা খুঁজতে আপনার লোকেশন শুধু OpenStreetMap আর Google Maps-এ যায়। LifeOps কোথাও রাখে না।',
+            'Your location is used only to search OpenStreetMap and Google Maps for nearby places. LifeOps does not keep it.',
           )}
         </p>
       </section>
+    </div>
+  );
+}
+
+type ListState = { status: 'idle' } | { status: 'loading' } | { status: 'error' } | { status: 'ok'; result: PlaceResult };
+
+/** Finds the nearest places for the current location or profile area. */
+function usePlaces(kind: Kind, where: Where): ListState {
+  const [state, setState] = useState<ListState>({ status: 'loading' });
+  const key =
+    where.kind === 'gps' ? `${kind}|${where.lat.toFixed(3)},${where.lng.toFixed(3)}` : where.kind === 'area' ? `${kind}|${where.area}` : `${kind}|${where.kind}`;
+  useEffect(() => {
+    if (where.kind === 'locating') {
+      setState({ status: 'loading' });
+      return;
+    }
+    if (where.kind === 'none') {
+      setState({ status: 'idle' });
+      return;
+    }
+    let live = true;
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 30_000);
+    setState({ status: 'loading' });
+    (async () => {
+      try {
+        const pos = where.kind === 'gps' ? where : await geocodeArea(where.area, ac.signal);
+        if (!pos) throw new Error('area not found');
+        const result = await nearbyPlaces(kind, pos.lat, pos.lng, ac.signal);
+        if (live) setState({ status: 'ok', result });
+      } catch {
+        if (live) setState({ status: 'error' });
+      } finally {
+        clearTimeout(timer);
+      }
+    })();
+    return () => {
+      live = false;
+      ac.abort();
+      clearTimeout(timer);
+    };
+    // the key covers kind and where
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return state;
+}
+
+/** 40 m, 850 m, 1.6 km */
+function distance(km: number): string {
+  if (km < 1) {
+    const m = Math.max(10, Math.round((km * 1000) / 10) * 10);
+    return tr(`${bn(m)} মি.`, `${m} m`);
+  }
+  return `${bnKm(km)} ${tr('কি.মি.', 'km')}`;
+}
+
+function Meta({ p }: { p: Place }) {
+  return (
+    <span className="near-meta">
+      <b>≈ {distance(p.km)}</b>
+      {p.open24 && <span className="near-chip ok">{tr('২৪ ঘণ্টা', '24 hours')}</span>}
+      {p.emergency && <span className="near-chip em">{tr('জরুরি বিভাগ', 'Emergency')}</span>}
+    </span>
+  );
+}
+
+function NearbyList({
+  kind,
+  label,
+  state,
+  focus,
+  onFocus,
+  onLocate,
+}: {
+  kind: Kind;
+  label: string;
+  state: ListState;
+  focus: Place | null;
+  onFocus: (p: Place) => void;
+  onLocate: () => void;
+}) {
+  const [all, setAll] = useState(false);
+  if (state.status === 'loading') {
+    return (
+      <div className="near-list" aria-busy="true" aria-label={tr('কাছের জায়গা খুঁজছি', 'Finding nearby places')}>
+        <div className="near-skel big" />
+        <div className="near-skel" />
+        <div className="near-skel" />
+      </div>
+    );
+  }
+  if (state.status === 'idle') {
+    return (
+      <div className="near-empty">
+        <Icon name="pin" size={20} />
+        <span className="grow">{tr('কাছের তালিকা দেখতে লোকেশন চালু করুন, বা প্রোফাইলে এলাকা দিন।', 'Turn on location, or add your area to your profile, to see the nearest list.')}</span>
+        <button className="btn bw sm" onClick={onLocate}>
+          {tr('লোকেশন দিন', 'Use location')}
+        </button>
+      </div>
+    );
+  }
+  if (state.status === 'error') {
+    return (
+      <div className="near-empty">
+        <Icon name="info" size={20} />
+        <span className="grow">{tr('তালিকা আনা গেল না। নিচের Google Maps ব্যবহার করুন।', "Couldn't load the list. Use Google Maps below.")}</span>
+      </div>
+    );
+  }
+  const { places, radius, saved, at } = state.result;
+  if (!places.length) {
+    return (
+      <div className="near-empty">
+        <Icon name="info" size={20} />
+        <span className="grow">
+          {tr(`${bn(radius)} কি.মি.-এর মধ্যে কোনো ${label} তালিকায় পাওয়া যায়নি। নিচে Google Maps-এ দেখুন।`, `No ${label.toLowerCase()} listed within ${radius} km. Check Google Maps below.`)}
+        </span>
+      </div>
+    );
+  }
+  const [top, ...rest] = places;
+  const shown = all ? rest : rest.slice(0, 3);
+  const isFocus = (p: Place) => focus?.id === p.id;
+  return (
+    <div className="near-list">
+      <div className="row between near-head">
+        <span>
+          {tr(`কাছের ${bn(places.length)}টা · ${bn(radius)} কি.মি.-এর মধ্যে`, `${places.length} nearest · within ${radius} km`)}
+        </span>
+        {saved && <span className="near-chip">{tr(`সেভ করা · ${clock(at)}`, `Saved · ${clock(at)}`)}</span>}
+      </div>
+
+      <div className={`near-top${isFocus(top) ? ' on' : ''}`}>
+        <button className="near-top-main" onClick={() => onFocus(top)} aria-label={tr(`${top.name} ম্যাপে দেখুন`, `Show ${top.name} on the map`)}>
+          <span className="near-badge">{tr('সবচেয়ে কাছে', 'Nearest')}</span>
+          <span className="near-name">{top.name}</span>
+          <Meta p={top} />
+          {top.address && <span className="near-addr">{top.address}</span>}
+        </button>
+        <div className="row" style={{ gap: 8 }}>
+          <a className="btn be sm grow" href={directionsUrl(top)} target="_blank" rel="noopener noreferrer">
+            <Icon name="navigate" size={17} /> {tr('রাস্তা দেখান', 'Directions')}
+          </a>
+          {top.phone && (
+            <a className="btn bw sm grow" href={`tel:${top.phone.replace(/[^\d+]/g, '')}`}>
+              <Icon name="phone" size={17} /> {tr('কল করুন', 'Call')}
+            </a>
+          )}
+        </div>
+      </div>
+
+      {shown.length > 0 && (
+        <ol className="near-rows" start={2}>
+          {shown.map((p, i) => (
+            <li key={p.id} className={isFocus(p) ? 'on' : undefined}>
+              <button className="near-row-main" onClick={() => onFocus(p)}>
+                <span className="near-no">{bn(i + 2)}</span>
+                <span className="grow" style={{ minWidth: 0 }}>
+                  <span className="near-name sm">{p.name}</span>
+                  <Meta p={p} />
+                </span>
+              </button>
+              {p.phone && (
+                <a className="ib sm" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={tr(`${p.name}-এ কল করুন`, `Call ${p.name}`)}>
+                  <Icon name="phone" size={17} />
+                </a>
+              )}
+              <a className="ib sm" href={directionsUrl(p)} target="_blank" rel="noopener noreferrer" aria-label={tr(`${p.name}-এর রাস্তা`, `Directions to ${p.name}`)}>
+                <Icon name="navigate" size={17} />
+              </a>
+            </li>
+          ))}
+        </ol>
+      )}
+      {rest.length > 3 && (
+        <button className="near-more" onClick={() => setAll((x) => !x)} aria-expanded={all}>
+          {all ? tr('কম দেখান', 'Show fewer') : tr(`আরও ${bn(rest.length - 3)}টা দেখুন`, `Show ${rest.length - 3} more`)}
+        </button>
+      )}
+      <p className="near-src">
+        {tr('তথ্য: OpenStreetMap · দূরত্ব সোজাসুজি · যাওয়ার আগে ফোন করে নিন', 'Data: OpenStreetMap · straight-line distance · call before you go')}
+        {kind === 'hospital' ? tr(' · জরুরি অবস্থায় ৯৯৯', ' · in an emergency, 999') : ''}
+      </p>
     </div>
   );
 }
