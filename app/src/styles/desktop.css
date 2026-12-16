@@ -290,8 +290,10 @@
   cursor: pointer;
   transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
 }
-.place-row:hover {
-  background: rgba(var(--fg), 0.04);
+@media (hover: hover) {
+  .place-row:hover {
+    background: rgba(var(--fg), 0.04);
+  }
 }
 .place-row.on {
   background: linear-gradient(110deg, rgba(255, 77, 94, 0.16), rgba(255, 138, 77, 0.05));
@@ -363,8 +365,10 @@
   cursor: pointer;
   transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
-.mcal-d:hover {
-  background: rgba(var(--fg), 0.05);
+@media (hover: hover) {
+  .mcal-d:hover {
+    background: rgba(var(--fg), 0.05);
+  }
 }
 .mcal-d.past {
   color: var(--ink-4);

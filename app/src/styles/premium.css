@@ -184,9 +184,11 @@
   text-align: left;
   transition: border-color var(--base) var(--ease), color var(--base) var(--ease);
 }
-.side-search:hover {
-  color: var(--ink);
-  border-color: var(--line-3);
+@media (hover: hover) {
+  .side-search:hover {
+    color: var(--ink);
+    border-color: var(--line-3);
+  }
 }
 
 /* ---------- right rail (wide desktop) ---------- */
@@ -223,9 +225,11 @@
   font: 500 15px var(--font);
   text-align: left;
 }
-.rail-search:hover {
-  color: var(--ink);
-  border-color: var(--line-3);
+@media (hover: hover) {
+  .rail-search:hover {
+    color: var(--ink);
+    border-color: var(--line-3);
+  }
 }
 .rail-due {
   padding: 18px;
@@ -318,8 +322,10 @@
   border-radius: 12px;
   transition: background-color var(--fast) var(--ease);
 }
-.soon-item:hover {
-  background: rgba(var(--fg), 0.04);
+@media (hover: hover) {
+  .soon-item:hover {
+    background: rgba(var(--fg), 0.04);
+  }
 }
 .soon-item > i {
   width: 8px;
@@ -337,8 +343,10 @@
   color: inherit;
   font: inherit;
 }
-.rail-med:hover {
-  border-color: var(--line-3);
+@media (hover: hover) {
+  .rail-med:hover {
+    border-color: var(--line-3);
+  }
 }
 .rail-blood {
   width: 54px;
@@ -669,9 +677,11 @@
   cursor: pointer;
   transition: color var(--base) var(--ease), border-color var(--base) var(--ease);
 }
-.side-help:hover {
-  color: var(--ink);
-  border-color: var(--line-3);
+@media (hover: hover) {
+  .side-help:hover {
+    color: var(--ink);
+    border-color: var(--line-3);
+  }
 }
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   .side-help {

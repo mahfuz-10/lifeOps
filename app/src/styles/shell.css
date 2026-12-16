@@ -302,9 +302,11 @@
   border: 1px solid transparent;
   transition: background-color var(--base) var(--ease), color var(--base) var(--ease), border-color var(--base) var(--ease);
 }
-.side-nav a:hover {
-  color: var(--ink);
-  background: rgba(var(--fg), 0.04);
+@media (hover: hover) {
+  .side-nav a:hover {
+    color: var(--ink);
+    background: rgba(var(--fg), 0.04);
+  }
 }
 .side-nav a.on {
   color: var(--jade-ink);
@@ -323,8 +325,10 @@
   border: 1px solid rgba(255, 110, 125, 0.3);
   transition: transform var(--fast) var(--ease), border-color var(--base) var(--ease);
 }
-.side-sos:hover {
-  border-color: rgba(255, 110, 125, 0.6);
+@media (hover: hover) {
+  .side-sos:hover {
+    border-color: rgba(255, 110, 125, 0.6);
+  }
 }
 .side-sos .dot {
   width: 42px;

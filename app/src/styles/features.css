@@ -612,8 +612,10 @@
   text-underline-offset: 4px;
   text-decoration-color: rgba(var(--fg), 0.25);
 }
-.welcome-alt:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .welcome-alt:hover {
+    color: var(--ink);
+  }
 }
 
 /* account entry points are buttons now */
@@ -1041,8 +1043,10 @@ button.avatar {
   padding: 7px 12px;
   border-radius: 11px;
 }
-.toast-act:hover {
-  background: rgba(var(--fg), 0.16);
+@media (hover: hover) {
+  .toast-act:hover {
+    background: rgba(var(--fg), 0.16);
+  }
 }
 
 .plan-manage {
@@ -1329,4 +1333,30 @@ button.avatar {
 .near-chip.hosp {
   color: var(--iris-ink, var(--ink-2));
   background: color-mix(in srgb, var(--iris, #8b7bff) 16%, transparent);
+}
+
+/* small phones: keep the header brand on one line */
+.brand .tagline {
+  white-space: nowrap;
+}
+@media (max-width: 399.98px) {
+  .brand .tagline {
+    font-size: 11px;
+  }
+}
+/* the top bar and chips stay readable over the live map */
+.live-map::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 120px;
+  background: linear-gradient(var(--crisis), rgba(0, 0, 0, 0));
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 1;
+}
+@media (max-width: 374.98px) {
+  [data-screen='home'] > .wrap > header .brand .tagline {
+    display: none !important;
+  }
 }

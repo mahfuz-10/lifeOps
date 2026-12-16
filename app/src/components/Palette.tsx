@@ -283,7 +283,7 @@ export function Palette() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKey}
-            placeholder={tr('প্ল্যান, কাগজ, তারিখ বা কাজ খুঁজুন…', 'Search plans, documents, dates or actions…')}
+            placeholder={tr('প্ল্যান, কাগজ, তারিখ খুঁজুন…', 'Search plans, papers, dates…')}
             aria-label={tr('খুঁজুন', 'Search')}
             role="combobox"
             aria-expanded="true"

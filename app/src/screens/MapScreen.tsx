@@ -37,7 +37,7 @@ const kinds = (): Record<Kind, KindInfo> => ({
     near: tr('কাছের ব্লাড ব্যাংক', 'Nearby blood banks'),
     icon: 'drop',
     query: 'blood bank',
-    call: { to: '/blood', label: tr('রক্তের অনুরোধ পাঠান', 'Ask people for blood'), sub: tr('গ্রুপ আর হাসপাতাল লিখে শেয়ার করুন', 'Share a request with your group and hospital') },
+    call: { to: '/sos/blood', label: tr('রক্তের অনুরোধ পাঠান', 'Ask people for blood'), sub: tr('গ্রুপ আর হাসপাতাল লিখে শেয়ার করুন', 'Share a request with your group and hospital') },
     tips: [
       tr('যাওয়ার আগে ফোন করে জেনে নিন আপনার গ্রুপ আছে কিনা', 'Call first to check they have your blood group'),
       tr('ডাক্তারের দেওয়া রক্তের চাহিদাপত্র (requisition) সাথে নিন', "Bring the doctor's blood requisition slip"),
@@ -204,7 +204,7 @@ export default function MapScreen() {
               </span>
             </a>
           ) : (
-            <button className="btn bw call-row" onClick={() => navigate('to' in k.call ? k.call.to : '/blood')}>
+            <button className="btn bw call-row" onClick={() => navigate('to' in k.call ? k.call.to : '/sos/blood')}>
               <Icon name="drop" />
               <span style={{ textAlign: 'left' }}>
                 <span style={{ display: 'block' }}>{k.call.label}</span>

@@ -246,7 +246,6 @@ export default function Home() {
             </PageTip>
             <ProfileNudge />
             <ExpiryCard />
-            <InstallCard />
 
             {plan && v ? (
               <section className="holo hero" aria-labelledby="now-title">
@@ -427,6 +426,7 @@ export default function Home() {
                 </Link>
               ))}
             </div>
+            <InstallCard />
           </div>
 
           <div className="col-b d-only sticky">

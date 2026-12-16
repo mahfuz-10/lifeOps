@@ -524,8 +524,10 @@
 .add-paper:active {
   transform: scale(0.95);
 }
-.add-paper:hover {
-  filter: brightness(1.07);
+@media (hover: hover) {
+  .add-paper:hover {
+    filter: brightness(1.07);
+  }
 }
 .step-note {
   color: var(--ink-3);
@@ -745,9 +747,11 @@
   width: 100%;
   transition: border-color var(--base) var(--ease), background-color var(--base) var(--ease), transform var(--fast) var(--ease);
 }
-.dashed:hover {
-  border-color: rgba(46, 242, 192, 0.45);
-  background: rgba(46, 242, 192, 0.03);
+@media (hover: hover) {
+  .dashed:hover {
+    border-color: rgba(46, 242, 192, 0.45);
+    background: rgba(46, 242, 192, 0.03);
+  }
 }
 
 /* ============ timeline ============ */
@@ -895,8 +899,10 @@
   background: rgba(255, 193, 94, 0.06);
   transition: background-color var(--base) var(--ease), transform var(--fast) var(--ease);
 }
-.doc.missing:hover {
-  background: rgba(255, 193, 94, 0.1);
+@media (hover: hover) {
+  .doc.missing:hover {
+    background: rgba(255, 193, 94, 0.1);
+  }
 }
 .doc-t {
   display: block;
@@ -919,8 +925,10 @@
   padding: 8px 12px;
   border-radius: 10px;
 }
-.reset-link:hover {
-  color: var(--ink-2);
+@media (hover: hover) {
+  .reset-link:hover {
+    color: var(--ink-2);
+  }
 }
 .medid-big {
   display: flex;
@@ -1183,8 +1191,10 @@
   text-align: left;
   border-radius: 8px;
 }
-.more-places:hover {
-  color: var(--ink-2);
+@media (hover: hover) {
+  .more-places:hover {
+    color: var(--ink-2);
+  }
 }
 .report {
   color: var(--ember-ink);
