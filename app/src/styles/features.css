@@ -628,3 +628,161 @@ button.avatar {
   padding: 0;
   cursor: pointer;
 }
+
+/* ---- SOS map: a live map anywhere in Bangladesh ---- */
+.live-map {
+  background: #120c12;
+}
+.live-map iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  /* a night map, to stay calm and dark in crisis mode */
+  filter: invert(0.9) hue-rotate(180deg) saturate(0.75) brightness(0.95);
+}
+.live-map::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 60px;
+  background: linear-gradient(transparent, var(--crisis));
+  pointer-events: none;
+}
+.map-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 32px;
+  text-align: center;
+  color: var(--ink-2);
+}
+.map-empty b {
+  color: var(--ink);
+  font-size: 17px;
+}
+.where-line {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.where-line svg {
+  color: var(--ember-ink);
+  flex: none;
+}
+.where-retry {
+  color: var(--ember-ink);
+  font-weight: 700;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.call-row {
+  height: auto;
+  min-height: 58px;
+  padding: 8px 16px;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.call-sub {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  opacity: 0.7;
+}
+.map-tips {
+  list-style: none;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(var(--fg), 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.map-tips li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.map-tips svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--ember-ink);
+}
+.map-note {
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ---- welcome: compact feature tiles on phones, so nothing hides behind the buttons ---- */
+@media (max-width: 719.98px) {
+  .welcome-points {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .welcome-points li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+  }
+  .welcome-points li .t2 {
+    display: none;
+  }
+  .welcome-points b {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+}
+
+/* ---- blood: real ways to find blood ---- */
+.ways {
+  padding: 16px;
+  border-radius: 24px;
+}
+.ways h2 {
+  font-size: 16px;
+  margin: 0 0 10px;
+}
+.ways ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ways li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ways b {
+  display: block;
+  font-size: 15px;
+}
+.ways .t2 {
+  display: block;
+  line-height: 1.45;
+}
+.way-no {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ember-ink);
+  background: color-mix(in srgb, var(--ember) 16%, transparent);
+}
+.ways .ib {
+  flex: none;
+}

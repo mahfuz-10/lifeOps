@@ -16,11 +16,11 @@ import { useStore } from '../state/store';
 const HOLD_MS = 3000;
 
 const needs = (): { id: string; label: string; sub: string; icon: IconName; to?: string; medical?: boolean; hot?: boolean }[] => [
-  { id: 'hospital', label: tr('হাসপাতাল', 'Hospital'), sub: tr('১.২ কি.মি.', '1.2 km'), icon: 'hospital', to: '/sos/map/hospital', hot: true },
-  { id: 'blood', label: tr('রক্ত', 'Blood'), sub: tr('৮ জন donor', '8 donors'), icon: 'drop', to: '/sos/blood' },
-  { id: 'police', label: tr('পুলিশ', 'Police'), sub: tr('০.৯ কি.মি.', '0.9 km'), icon: 'shield', to: '/sos/map/police' },
-  { id: 'fire', label: tr('ফায়ার', 'Fire'), sub: tr('২.৪ কি.মি.', '2.4 km'), icon: 'flame', to: '/sos/map/fire' },
-  { id: 'pharmacy', label: tr('ফার্মেসি', 'Pharmacy'), sub: tr('২৪ ঘণ্টা খোলা', 'Open 24 hours'), icon: 'pill', to: '/sos/map/pharmacy' },
+  { id: 'hospital', label: tr('হাসপাতাল', 'Hospital'), sub: tr('কাছেরটা ম্যাপে', 'Nearest on the map'), icon: 'hospital', to: '/sos/map/hospital', hot: true },
+  { id: 'blood', label: tr('রক্ত', 'Blood'), sub: tr('অনুরোধ ও ব্লাড ব্যাংক', 'Request and blood banks'), icon: 'drop', to: '/sos/blood' },
+  { id: 'police', label: tr('পুলিশ', 'Police'), sub: tr('কাছের থানা · ৯৯৯', 'Nearest station · 999'), icon: 'shield', to: '/sos/map/police' },
+  { id: 'fire', label: tr('ফায়ার', 'Fire'), sub: tr('কাছের স্টেশন · ৯৯৯', 'Nearest station · 999'), icon: 'flame', to: '/sos/map/fire' },
+  { id: 'pharmacy', label: tr('ফার্মেসি', 'Pharmacy'), sub: tr('খোলা আছে কাছে', 'Open near you'), icon: 'pill', to: '/sos/map/pharmacy' },
   { id: 'medid', label: 'Medical ID', sub: 'QR', icon: 'qr', medical: true },
 ];
 
@@ -187,7 +187,7 @@ export default function Crisis() {
         </button>
         </div>
         <div className="col-b">
-        <SectionHead title={tr('কী দরকার?', 'What do you need?')} aside={tr('কাছের দূরত্ব', 'Distance')} />
+        <SectionHead title={tr('কী দরকার?', 'What do you need?')} aside={tr('যেখানেই থাকুন', 'Anywhere in Bangladesh')} />
         <div className="needs">
           {needs().map((n) =>
             n.medical ? (

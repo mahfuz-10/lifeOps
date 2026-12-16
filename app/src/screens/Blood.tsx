@@ -4,7 +4,8 @@ import { Sheet } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { BackButton, SectionHead, TopBar } from '../components/bits';
 import { bn, bnKm, clock } from '../lib/bn';
-import { canListen, listen } from '../lib/device';
+import { canListen, listen, shareOrCopy } from '../lib/device';
+import { mapsSearchUrl, useWhere } from '../lib/nearby';
 import { useStore } from '../state/store';
 import { tr } from '../lib/i18n';
 
@@ -79,6 +80,20 @@ export default function Blood() {
   const ready = compatible.filter((d) => d.monthsAgo >= GAP_MONTHS).sort((a, b) => a.km - b.km);
   const list = showAll ? ready : ready.slice(0, 2);
   const req = state.bloodRequest;
+  const demo = state.mode === 'demo';
+  const { where } = useWhere(demo ? '' : state.profile.area);
+  const banksUrl = mapsSearchUrl('blood bank', where);
+
+  const shareRequest = async () => {
+    const area = state.profile.area.trim();
+    const text = tr(
+      `জরুরি: ${group} রক্ত দরকার${area ? `, ${area}` : ''}। রোগী নিতে পারবেন: ${from.join(', ')}। আপনি দিতে পারলে বা কাউকে চিনলে যোগাযোগ করুন।`,
+      `Urgent: ${group} blood needed${area ? ` in ${area}` : ''}. The patient can receive ${from.join(', ')}. If you can donate or know someone who can, please get in touch.`,
+    );
+    const r = await shareOrCopy({ title: tr('রক্তের অনুরোধ', 'Blood request'), text });
+    if (r === 'copied') toast(tr('অনুরোধ কপি হয়েছে, WhatsApp বা Facebook-এ পাঠান', 'Request copied. Paste it into WhatsApp or Facebook'), 'ok');
+    else if (r === 'failed') toast(text, 'info');
+  };
 
   const send = () => {
     if (sending || req || ready.length === 0) return;
@@ -152,6 +167,7 @@ export default function Blood() {
           </div>
         </section>
 
+        {demo ? (
         <div className="glass radar" role="img" aria-label={tr(
             `${bn(compatible.length)} জন donor ${bn(RANGE_KM)} কিলোমিটারের মধ্যে, ${bn(ready.length)} জন এখন দিতে পারবেন`,
             `${compatible.length} donors within ${RANGE_KM} km, ${ready.length} can donate now`,
@@ -182,8 +198,13 @@ export default function Blood() {
           <span className="sm mut radar-r">{tr('নাম গোপন', 'Names hidden')}</span>
         </div>
 
+        ) : (
+          <WaysCard group={group} from={from} share={shareRequest} banks={banksUrl} />
+        )}
         </div>
         <div className="col-b sticky">
+        {demo ? (
+          <>
         {req && (
           <div className="glass sent" role="status">
             <span className="pulse-dot" aria-hidden="true" />
@@ -293,11 +314,22 @@ export default function Blood() {
           <Icon name="lock" size={16} /> {tr('donor রাজি হলে তবেই নম্বর দেখা যাবে', 'You only see a number once the donor agrees')}
         </div>
         </div>
+          </>
+        ) : (
+          <>
+            <NetworkCard donor={state.donor.active} />
+            <button className="btn be d-only" onClick={shareRequest}>
+              <Icon name="share" /> {tr(`${group} রক্তের অনুরোধ শেয়ার করুন`, `Share a request for ${group} blood`)}
+            </button>
+          </>
+        )}
         </div>
         </div>
       </div>
 
       <div className="foot m-only">
+        {demo ? (
+          <>
         {req ? (
           <button className="btn bg" disabled>
             <Icon name="check" stroke={2.5} /> {tr('অনুরোধ পাঠানো হয়েছে', 'Request sent')}
@@ -310,6 +342,12 @@ export default function Blood() {
         <div className="note sm mut">
           <Icon name="lock" size={16} /> {tr('donor রাজি হলে তবেই নম্বর দেখা যাবে', 'You only see a number once the donor agrees')}
         </div>
+          </>
+        ) : (
+          <button className="btn be" onClick={shareRequest}>
+            <Icon name="share" /> {tr(`${group} রক্তের অনুরোধ শেয়ার করুন`, `Share a request for ${group} blood`)}
+          </button>
+        )}
       </div>
 
       <Sheet open={groupOpen} onClose={() => setGroupOpen(false)} title={tr('কোন গ্রুপের রক্ত দরকার?', 'Which blood group do you need?')} tone="crisis">
@@ -337,6 +375,71 @@ export default function Blood() {
           )}
         </p>
       </Sheet>
+    </div>
+  );
+}
+
+/** Real ways to find blood today, anywhere in the country. */
+function WaysCard({ group, from, share, banks }: { group: string; from: string[]; share: () => void; banks: string }) {
+  return (
+    <section className="glass ways" aria-label={tr('এখনই রক্ত পাওয়ার উপায়', 'Ways to find blood now')}>
+      <h2 className="t1">{tr('এখনই রক্ত পাওয়ার উপায়', 'Ways to find blood now')}</h2>
+      <ol>
+        <li>
+          <span className="way-no">1</span>
+          <span className="grow">
+            <b>{tr('অনুরোধ শেয়ার করুন', 'Share a request')}</b>
+            <span className="t2">{tr(`WhatsApp, Facebook-এর রক্তদান গ্রুপ বা SMS-এ। ${from.join(', ')} গ্রুপের যে কেউ দিতে পারবেন।`, `On WhatsApp, Facebook blood groups or SMS. Anyone with ${from.join(', ')} can give.`)}</span>
+          </span>
+          <button className="ib" onClick={share} aria-label={tr('অনুরোধ শেয়ার করুন', 'Share a request')}>
+            <Icon name="share" />
+          </button>
+        </li>
+        <li>
+          <span className="way-no">2</span>
+          <span className="grow">
+            <b>{tr('কাছের ব্লাড ব্যাংক', 'Nearest blood banks')}</b>
+            <span className="t2">{tr(`ফোন করে জেনে নিন ${group} আছে কিনা`, `Call to ask whether they have ${group}`)}</span>
+          </span>
+          <a className="ib" href={banks} target="_blank" rel="noopener noreferrer" aria-label={tr('ম্যাপে ব্লাড ব্যাংক দেখুন', 'See blood banks on the map')}>
+            <Icon name="navigate" />
+          </a>
+        </li>
+        <li>
+          <span className="way-no">3</span>
+          <span className="grow">
+            <b>{tr('স্বাস্থ্য বাতায়ন ১৬২৬৩', 'Health helpline 16263')}</b>
+            <span className="t2">{tr('ডাক্তার পরামর্শ দেবেন কোথায় পাবেন', 'A doctor can advise where to go')}</span>
+          </span>
+          <a className="ib" href="tel:16263" aria-label={tr('১৬২৬৩-এ কল করুন', 'Call 16263')}>
+            <Icon name="phone" />
+          </a>
+        </li>
+      </ol>
+    </section>
+  );
+}
+
+function NetworkCard({ donor }: { donor: boolean }) {
+  return (
+    <div className="glass li" style={{ alignItems: 'flex-start', padding: 16 }}>
+      <span className="sq se">
+        <Icon name="users" />
+      </span>
+      <div className="grow">
+        <div className="t1">{tr('LifeOps donor network আসছে', 'The LifeOps donor network is coming')}</div>
+        <div className="t2" style={{ lineHeight: 1.5, marginTop: 2 }}>
+          {tr(
+            'চালু হলে আপনার অনুরোধ কাছের রাজি donor-দের কাছে নিজে থেকে যাবে, নাম-নম্বর গোপন রেখে।',
+            'When it launches, your request will reach willing donors nearby automatically, with names and numbers kept private.',
+          )}
+        </div>
+        <div className="t2" style={{ marginTop: 8, color: donor ? 'var(--jade)' : undefined }}>
+          {donor
+            ? tr('আপনি donor হিসেবে আছেন। ধন্যবাদ!', "You're signed up as a donor. Thank you!")
+            : tr('ভল্ট থেকে donor হিসেবে নাম দিতে পারেন।', 'You can sign up as a donor from the Vault.')}
+        </div>
+      </div>
     </div>
   );
 }

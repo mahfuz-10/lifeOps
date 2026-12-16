@@ -25,4 +25,4 @@ Everything stays on the device: profile, plans and vault files live in the brows
 
 ## Status
 
-Phase 1 is complete: onboarding, guest mode, own plans with templates, real vault files, reminders and calendar export, light and dark themes, English and Bangla, and account backup and restore. Notice reading with AI, sign-in and sync, and live data sources come next. Maps, donors and blood banks still use sample data.
+Phase 1 is complete: onboarding, guest mode, own plans with templates, real vault files, reminders and calendar export, light and dark themes, English and Bangla, and account backup and restore. SOS finds real hospitals, pharmacies, police and fire stations anywhere in Bangladesh through Google Maps, using the phone's location or the area in the profile. Notice reading with AI, sign-in and sync, and the LifeOps donor network come next.
