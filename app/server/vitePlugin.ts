@@ -4,6 +4,8 @@ import type { Connect, Plugin } from 'vite';
 import { handleAsk, handleNotice } from './http';
 import { handleAccountDelete } from './account';
 import { handleSmsCron, handleSmsStart, handleSmsVerify } from './smsApi';
+import { handleBlood } from './bloodApi';
+import { handlePushKey } from './push';
 
 function mount(app: Connect.Server) {
   app.use('/api/notice', (req, res) => void handleNotice(req, res));
@@ -12,6 +14,8 @@ function mount(app: Connect.Server) {
   app.use('/api/sms/verify', (req, res) => void handleSmsVerify(req, res));
   app.use('/api/sms-cron', (req, res) => void handleSmsCron(req, res));
   app.use('/api/account/delete', (req, res) => void handleAccountDelete(req, res));
+  app.use('/api/blood', (req, res) => void handleBlood(req, res));
+  app.use('/api/push', (req, res) => handlePushKey(req, res));
 }
 
 export function noticeApi(): Plugin {

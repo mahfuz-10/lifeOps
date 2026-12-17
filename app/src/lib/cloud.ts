@@ -29,6 +29,8 @@ const MESSAGES: Record<string, () => string> = {
   locked: () => tr('এই ডিভাইসে sync password দিন।', 'Enter your sync password on this device.'),
   insecure: () => tr('নিরাপত্তার জন্য sync শুধু https ঠিকানায় চলে।', 'For safety, sync works only on an https address.'),
   failed: () => tr('কিছু একটা সমস্যা হলো। আবার চেষ্টা করুন।', 'Something went wrong. Try again.'),
+  not_configured: () => tr('এই সার্ভারে এটা এখনো চালু করা হয়নি।', 'This is not set up on this server yet.'),
+  too_many: () => tr('আজকের সীমা শেষ। কাল আবার চেষ্টা করুন।', 'That is the limit for today. Try again tomorrow.'),
 };
 export const cloudMessage = (code: string) => (MESSAGES[code] ?? MESSAGES.failed)();
 export const cloudError = (code: string) => new CloudError(code, cloudMessage(code));
@@ -103,4 +105,25 @@ export function useCloudUser(): User | null | undefined {
     };
   }, []);
   return user;
+}
+
+/**
+ * POST to one of LifeOps' own signed-in routes (/api/...). Resolves with the
+ * server's JSON when it says ok; otherwise throws a CloudError with the
+ * server's error code and a message (from `messages` first).
+ */
+export async function apiPost<T extends object = object>(path: string, body: unknown, messages: Record<string, () => string> = {}): Promise<T> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) throw cloudError('offline');
+  const token = await accessToken();
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  }).catch(() => {
+    throw cloudError('offline');
+  });
+  const out = (await res.json().catch(() => null)) as ({ ok?: boolean; error?: string } & T) | null;
+  if (out?.ok) return out;
+  const code = out?.error ?? (res.status === 404 ? 'not_configured' : 'failed');
+  throw new CloudError(code, (messages[code] ?? (() => cloudMessage(code)))());
 }

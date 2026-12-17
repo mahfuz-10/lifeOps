@@ -72,7 +72,7 @@ export default function Privacy() {
           </p>
         </Part>
 
-        <Part icon="cloud" title={tr('Sign in, sync আর SMS (নিজে চালু করলে)', 'Sign-in, sync and SMS (only if you turn them on)')}>
+        <Part icon="cloud" title={tr('Sign in, sync, নোটিফিকেশন, SMS আর donor network (নিজে চালু করলে)', 'Sign-in, sync, notifications, SMS and the donor network (only if you turn them on)')}>
           <p>
             {tr(
               'Sync চালু করলে আপনার ইমেইল দিয়ে একটা account হয় (Supabase-এ)। আপনার সব তথ্য আর ফাইল ফোনেই আপনার sync password দিয়ে তালা দেওয়া হয়, তারপর cloud-এ যায়। সার্ভার বা আমরা কেউ এগুলো পড়তে পারি না। Password ভুলে গেলে cloud-এর কপি খোলা যায় না।',
@@ -83,6 +83,18 @@ export default function Privacy() {
             {tr(
               'SMS চালু করলে আপনার মোবাইল নম্বর আর ছোট বার্তা (প্ল্যানের নাম আর শেষ তারিখ) সার্ভারে খোলা অবস্থায় থাকে, কারণ SMS পাঠাতে এগুলো লাগে। SMS বন্ধ করলে নম্বর আর না-পাঠানো বার্তা মুছে যায়।',
               'Turning on SMS keeps your mobile number and the short messages (plan name and last date) on the server unencrypted, because sending needs them. Turning SMS off removes the number and unsent messages.',
+            )}
+          </p>
+          <p>
+            {tr(
+              'app বন্ধ থাকলেও নোটিফিকেশন চালু করলে ফোনের browser একটা গোপন push ঠিকানা দেয়, সেটা আর মনে করানোর ছোট লেখা সার্ভারে থাকে। বন্ধ করলে মুছে যায়।',
+              'Turning on notifications while the app is closed stores the private push address your browser gives, and the short reminder texts, on the server. Turning them off removes them.',
+            )}
+          </p>
+          <p>
+            {tr(
+              'রক্তদাতা হলে সার্ভারে থাকে শুধু আপনার রক্তের গ্রুপ, শেষ রক্ত দেওয়ার তারিখ আর মোটামুটি ১ কি.মি. পর্যন্ত মেলানো জায়গা (ফোনেই গোল করা হয়)। নাম বা নম্বর না। কেউ রক্ত চাইলে donor-রা দেখেন গ্রুপ, হাসপাতাল বা এলাকা আর তাঁর লেখা, অনুরোধকারীর নাম-নম্বর না। আপনি “দিতে পারব” বললে তবেই আপনার দেওয়া নম্বর শুধু অনুরোধকারী দেখেন। donor বন্ধ করলে বা sign out করলে তালিকা থেকে নাম সরে যায়।',
+              'As a donor, the server keeps only your blood group, last donation date and a location rounded to about 1 km on your phone. No name, no number. When someone asks for blood, donors see the group, the hospital or area and their note, not the name or number of the person asking. Only when you say “I can give” does the person asking see the number you enter. Turning donor mode off, or signing out, takes you off the list.',
             )}
           </p>
           <p>
@@ -109,7 +121,7 @@ export default function Privacy() {
           <ul>
             <li>{tr('কোনো বিজ্ঞাপন নেই, তথ্য বিক্রি হয় না।', 'No ads, and no data is sold.')}</li>
             <li>{tr('কোনো tracking বা analytics নেই।', 'No tracking or analytics.')}</li>
-            <li>{tr('Account ছাড়াই পুরো app চলে; sync আর SMS ঐচ্ছিক।', 'The whole app works without an account; sync and SMS are optional.')}</li>
+            <li>{tr('Account ছাড়াই পুরো app চলে; sync, নোটিফিকেশন, SMS আর donor network ঐচ্ছিক।', 'The whole app works without an account; sync, notifications, SMS and the donor network are optional.')}</li>
           </ul>
         </Part>
 

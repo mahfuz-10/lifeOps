@@ -8,7 +8,7 @@ import { noticeApi } from './server/vitePlugin';
 // screens and the Medical ID still open without a connection.
 export default defineConfig(({ mode }) => {
   // server-only secrets from .env.local (ANTHROPIC_API_KEY); never exposed to the app bundle
-  for (const [k, v] of Object.entries(loadEnv(mode, process.cwd(), ['ANTHROPIC_', 'SUPABASE_', 'VITE_SUPABASE_', 'SMS_', 'CRON_', 'LIFEOPS_']))) process.env[k] ??= v;
+  for (const [k, v] of Object.entries(loadEnv(mode, process.cwd(), ['ANTHROPIC_', 'SUPABASE_', 'VITE_SUPABASE_', 'SMS_', 'CRON_', 'LIFEOPS_', 'VAPID_', 'BLOOD_']))) process.env[k] ??= v;
   return {
   plugins: [
     noticeApi(),

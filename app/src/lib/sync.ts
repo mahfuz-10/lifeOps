@@ -28,6 +28,11 @@ export interface SyncMeta {
   /** SMS reminders on for this account */
   sms?: boolean;
   smsHash?: string;
+  /** push notifications on for this device */
+  push?: boolean;
+  pushHash?: string;
+  /** what was last written to the donor list */
+  donorHash?: string;
 }
 
 export type SyncPhase = 'off' | 'locked' | 'idle' | 'syncing' | 'error' | 'conflict';

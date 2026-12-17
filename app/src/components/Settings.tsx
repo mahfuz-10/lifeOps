@@ -131,6 +131,7 @@ export function Settings() {
     localStorage.removeItem('lifeops.queue');
     // this device stops syncing (the cloud copy stays until deleted from Account)
     localStorage.removeItem('lifeops.sync');
+    localStorage.removeItem('lifeops.donor');
     if (confirm === 'demo') {
       dispatch({ type: 'loadDemo' });
       toast(tr('ডেমো চালু হলো', 'Demo loaded'), 'ok');

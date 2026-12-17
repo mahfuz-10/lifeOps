@@ -14,3 +14,26 @@ self.addEventListener('notificationclick', (event) => {
     }),
   );
 });
+
+// Notifications sent by the LifeOps server (last dates, blood requests nearby).
+self.addEventListener('push', (event) => {
+  let m = {};
+  try {
+    m = event.data ? event.data.json() : {};
+  } catch {
+    m = { body: event.data ? event.data.text() : '' };
+  }
+  const urgent = typeof m.tag === 'string' && m.tag.startsWith('blood-');
+  event.waitUntil(
+    self.registration.showNotification(m.title || 'LifeOps', {
+      body: m.body || '',
+      tag: m.tag,
+      renotify: !!m.tag,
+      requireInteraction: urgent,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      vibrate: urgent ? [200, 100, 200] : undefined,
+      data: { url: m.url || '/' },
+    }),
+  );
+});

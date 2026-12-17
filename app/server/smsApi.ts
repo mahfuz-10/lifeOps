@@ -1,6 +1,6 @@
 // /api/sms/start   POST {phone}  (signed in)  → sends a 6-digit code to the number
 // /api/sms/verify  POST {code}   (signed in)  → marks the number verified
-// /api/sms-cron    GET           (cron secret) → sends the reminders that are due
+// /api/sms-cron    GET           (cron secret) → sends the SMS and push reminders that are due
 //
 // Server environment: SUPABASE_URL (or VITE_SUPABASE_URL), SUPABASE_SERVICE_ROLE_KEY,
 // CRON_SECRET, the SMS_* settings in sms.ts, and optionally SMS_MONTHLY_CAP
@@ -10,6 +10,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { send } from './http';
 import { db, fail, jsonBody, num, userOf } from './supa';
 import { normalizeBdPhone, sendSms, smsReady } from './sms';
+import { pushReady, pushTo } from './push';
 
 const hashCode = (user: string, code: string) => createHash('sha256').update(`${user}:${code}`).digest('hex');
 const today = () => new Date().toISOString().slice(0, 10);
@@ -112,7 +113,9 @@ export async function handleSmsCron(req: IncomingMessage, res: ServerResponse) {
   const auth = req.headers.authorization ?? '';
   if (!secret || auth.length !== secret.length + 7 || !timingSafeEqual(Buffer.from(auth), Buffer.from(`Bearer ${secret}`))) return fail(res, 401, 'unauthorized');
   const d = db();
-  if (!d || !smsReady()) return fail(res, 503, 'not_configured');
+  if (!d || (!smsReady() && !pushReady())) return fail(res, 503, 'not_configured');
+  const pushed = pushReady() ? await sendDuePush(d) : null;
+  if (!smsReady()) return send(res, 200, { ok: true, push: pushed });
 
   const now = new Date();
   // reminders up to 36 hours late still go; older ones are too late to help
@@ -148,5 +151,28 @@ export async function handleSmsCron(req: IncomingMessage, res: ServerResponse) {
     }
   }
   for (const s of plan.skip) await d.from('sms_reminders').update({ error: s.reason }).eq('id', s.id);
-  send(res, 200, { ok: true, due: due?.length ?? 0, sent: ok, skipped: plan.skip.length });
+  send(res, 200, { ok: true, due: due?.length ?? 0, sent: ok, skipped: plan.skip.length, push: pushed });
+}
+
+/** Push reminders that are due (up to 36 hours late), to every device of the user. */
+async function sendDuePush(d: NonNullable<ReturnType<typeof db>>) {
+  const now = Date.now();
+  const { data: due } = await d
+    .from('push_reminders')
+    .select('id, user_id, title, body, url')
+    .is('sent_at', null)
+    .is('error', null)
+    .lte('send_at', new Date(now).toISOString())
+    .gte('send_at', new Date(now - 36 * 3_600_000).toISOString())
+    .order('send_at')
+    .limit(1000);
+  let sent = 0;
+  for (const r of due ?? []) {
+    const reached = await pushTo(d, [r.user_id], () => ({ title: r.title, body: r.body, url: r.url, tag: `r-${r.id}` }));
+    if (reached.size) {
+      sent++;
+      await d.from('push_reminders').update({ sent_at: new Date().toISOString() }).eq('id', r.id);
+    } else await d.from('push_reminders').update({ error: 'no_device' }).eq('id', r.id);
+  }
+  return { due: due?.length ?? 0, sent };
 }

@@ -21,6 +21,12 @@
     },
     "api/account/delete.ts": {
       "maxDuration": 60
+    },
+    "api/blood.ts": {
+      "maxDuration": 30
+    },
+    "api/push.ts": {
+      "maxDuration": 10
     }
   },
   "rewrites": [

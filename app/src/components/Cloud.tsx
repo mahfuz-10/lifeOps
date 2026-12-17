@@ -7,6 +7,8 @@ import { useToast } from './Toast';
 import { CloudError, cloudConfigured, cloudMessage, sendCode, signOutCloud, toCloudError, useCloudUser, verifyCode } from '../lib/cloud';
 import { cryptoReady } from '../lib/crypto';
 import { tr } from '../lib/i18n';
+import { forgetDonor, leaveNetwork, syncDonor } from '../lib/donorClient';
+import { PushDenied, disablePush, enablePush, needsInstallForPush, pushIsOn, pushReminders, pushSupported } from '../lib/push';
 import { pushSmsReminders, setSmsOn, smsSettings, startSms, verifySms, type SmsSettings } from '../lib/smsClient';
 import {
   acceptCloud,
@@ -83,6 +85,8 @@ export function useCloudSync() {
       }
       if ((await pushState(latest.current)) === 'conflict') again.current = true;
       await pushSmsReminders(latest.current, Date.now()).catch(() => undefined);
+      await pushReminders(latest.current, Date.now()).catch(() => undefined);
+      await syncDonor(latest.current).catch(() => undefined);
       markSynced();
     } catch (e) {
       markError(e);
@@ -375,11 +379,12 @@ export function CloudSheet() {
             {tr('আপনার তথ্য ফোনেই তালা দিয়ে cloud-এ যায়, sync password ছাড়া কেউ পড়তে পারে না।', 'Your data is locked on the phone before it goes up; without your sync password nobody can read it.')}
           </p>
 
+          <PushPanel state={state} />
           <SmsPanel state={state} />
 
           {error && <p className="cloud-err" role="alert">{error}</p>}
           <div className="cloud-links">
-            <button className="reset-link" onClick={() => void act(async () => (await lockSync(), await signOutCloud(), setStep('email')))}>
+            <button className="reset-link" onClick={() => void act(async () => (await leaveCloud(), await lockSync(), await signOutCloud(), setStep('email')))}>
               <Icon name="back" size={15} /> {tr('এই ডিভাইসে sign out', 'Sign out on this device')}
             </button>
             {!confirmDelete ? (
@@ -398,6 +403,8 @@ export function CloudSheet() {
                     disabled={busy}
                     onClick={() =>
                       void act(async () => {
+                        await disablePush().catch(() => undefined);
+                        forgetDonor();
                         const r = await deleteAccount();
                         setConfirmDelete(false);
                         setStep('email');
@@ -429,6 +436,79 @@ export function CloudSheet() {
 }
 
 /* ---------- SMS reminders ---------- */
+
+/** Signing out on this phone: no more notifications here, and off the donor list. */
+const leaveCloud = async () => {
+  await disablePush().catch(() => undefined);
+  await leaveNetwork().catch(() => undefined);
+};
+
+/** Notifications that arrive while LifeOps is closed: last dates, and blood requests for donors. */
+function PushPanel({ state }: { state: State }) {
+  const toast = useToast();
+  const [on, setOn] = useState<boolean | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    pushIsOn().then(setOn, () => setOn(false));
+  }, []);
+  if (!pushSupported() && !needsInstallForPush()) return null;
+
+  const toggle = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      if (on) {
+        await disablePush();
+        setOn(false);
+        toast(tr('এই ফোনে নোটিফিকেশন বন্ধ হলো', 'Notifications are off on this phone'), 'ok');
+      } else {
+        await enablePush(state);
+        setOn(true);
+        toast(tr('নোটিফিকেশন চালু হলো', 'Notifications are on'), 'ok');
+      }
+    } catch (e) {
+      setError(
+        e instanceof PushDenied
+          ? tr('নোটিফিকেশনের অনুমতি দেওয়া হয়নি। browser-এর site settings থেকে অনুমতি দিন।', 'Notifications are blocked. Allow them in the browser’s site settings.')
+          : e instanceof Error
+            ? e.message
+            : String(e),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="glass sms-panel">
+      <Line
+        icon="bell"
+        tone="sj"
+        title={tr('app বন্ধ থাকলেও নোটিফিকেশন', 'Notifications when LifeOps is closed')}
+        sub={
+          needsInstallForPush()
+            ? tr('iPhone-এ আগে Share → Add to Home Screen দিয়ে LifeOps যোগ করুন, তারপর সেখান থেকে খুলে চালু করুন।', 'On iPhone, first add LifeOps with Share → Add to Home Screen, then open it from there to turn this on.')
+            : on
+              ? tr('চালু · শেষ তারিখের ৩ দিন আর ১ দিন আগে, আর donor হলে কাছের রক্তের অনুরোধ', 'On · 3 days and 1 day before each last date, and blood requests nearby if you are a donor')
+              : tr('শেষ তারিখের আগে, আর donor হলে কাছে কারো রক্ত দরকার হলে, ফোনে নোটিফিকেশন আসবে।', 'Get a notification before each last date and, if you are a donor, when someone nearby needs blood.')
+        }
+      />
+      {!needsInstallForPush() && on !== undefined && (
+        <div style={{ padding: '0 16px 14px' }}>
+          {error && (
+            <p className="cloud-err" role="alert">
+              {error}
+            </p>
+          )}
+          <button className={`btn ${on ? 'bg' : 'bp'} sm`} disabled={busy} onClick={() => void toggle()}>
+            {busy ? <span className="spinner" /> : <Icon name="bell" size={16} />} {on ? tr('বন্ধ করুন', 'Turn off') : tr('চালু করুন', 'Turn on')}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
 
 function SmsPanel({ state }: { state: State }) {
   const toast = useToast();

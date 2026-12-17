@@ -4,7 +4,7 @@
 import type { Plan, State } from '../state/types';
 import { planView } from '../state/derive';
 import { dayMonth } from './bn';
-import { accessToken, cloud, cloudError, toCloudError } from './cloud';
+import { apiPost, cloud, toCloudError } from './cloud';
 import { tr } from './i18n';
 import { hashText, patchMeta, readMeta } from './sync';
 
@@ -75,20 +75,7 @@ const SMS_MESSAGES: Record<string, () => string> = {
   sms_failed: () => tr('SMS পাঠানো গেল না। একটু পরে আবার চেষ্টা করুন।', 'The SMS could not be sent. Try again a little later.'),
 };
 
-async function call(path: string, body: unknown): Promise<void> {
-  if (!navigator.onLine) throw cloudError('offline');
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await accessToken()}` },
-    body: JSON.stringify(body),
-  }).catch(() => {
-    throw cloudError('offline');
-  });
-  const out = (await res.json().catch(() => null)) as { ok: boolean; error?: string } | null;
-  if (out?.ok) return;
-  const code = out?.error ?? (res.status === 404 ? 'not_configured' : 'failed');
-  throw Object.assign(cloudError(code), { message: (SMS_MESSAGES[code] ?? (() => cloudError(code).message))() });
-}
+const call = (path: string, body: unknown) => apiPost(path, body, SMS_MESSAGES).then(() => undefined);
 
 /** Sends a code to the number. */
 export const startSms = (phone: string) => call('/api/sms/start', { phone });

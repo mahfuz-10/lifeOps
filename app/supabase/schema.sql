@@ -1,4 +1,4 @@
--- LifeOps cloud: sign-in, encrypted sync and SMS reminders.
+-- LifeOps cloud: sign-in, encrypted sync, SMS and push reminders, blood donor network.
 -- Paste this whole file into Supabase → SQL Editor → Run. Safe to run again.
 --
 -- What the server can read:
@@ -7,6 +7,12 @@
 --   sms_settings / sms_reminders: the phone number and the reminder text, in
 --     plain text, because the server has to send them. Only for users who turn
 --     SMS on; unsent reminders are replaced whenever the plans change.
+--   push_subs / push_reminders: the device's push address and the reminder text,
+--     for users who turn notifications on.
+--   donors: blood group, last donation date and a location rounded on the phone
+--     to about 1 km. No name, no number. Only the server reads it, to match requests.
+--   blood_requests / blood_offers: the place a request is for (a hospital or
+--     area), and the number a donor chooses to share when they say yes.
 
 -- ---------- encrypted app state, one row per user ----------
 create table if not exists public.vaults (
@@ -104,3 +110,124 @@ create policy "add own reminders" on public.sms_reminders
 drop policy if exists "remove own unsent reminders" on public.sms_reminders;
 create policy "remove own unsent reminders" on public.sms_reminders
   for delete to authenticated using (user_id = auth.uid() and sent_at is null);
+
+-- ---------- push: one row per device that turned notifications on ----------
+create table if not exists public.push_subs (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  endpoint text not null unique check (char_length(endpoint) <= 1000),
+  p256dh text not null check (char_length(p256dh) <= 200),
+  auth text not null check (char_length(auth) <= 100),
+  lang text not null default 'en' check (lang in ('en', 'bn')),
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subs_user on public.push_subs (user_id);
+alter table public.push_subs enable row level security;
+
+drop policy if exists "own push devices" on public.push_subs;
+create policy "own push devices" on public.push_subs
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (
+    user_id = auth.uid()
+    and (select count(*) from public.push_subs p where p.user_id = auth.uid()) < 10
+  );
+
+-- ---------- push: reminders waiting to be sent (same rules as SMS) ----------
+create table if not exists public.push_reminders (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  key text not null,
+  send_at timestamptz not null,
+  title text not null check (char_length(title) <= 120),
+  body text not null check (char_length(body) <= 300),
+  url text not null default '/' check (url like '/%' and char_length(url) <= 200),
+  sent_at timestamptz,
+  error text,
+  unique (user_id, key)
+);
+create index if not exists push_reminders_due on public.push_reminders (send_at) where sent_at is null;
+alter table public.push_reminders enable row level security;
+
+drop policy if exists "read own push reminders" on public.push_reminders;
+create policy "read own push reminders" on public.push_reminders
+  for select to authenticated using (user_id = auth.uid());
+
+drop policy if exists "add own push reminders" on public.push_reminders;
+create policy "add own push reminders" on public.push_reminders
+  for insert to authenticated
+  with check (
+    user_id = auth.uid()
+    and sent_at is null
+    and (select count(*) from public.push_reminders r where r.user_id = auth.uid() and r.sent_at is null) < 60
+  );
+
+drop policy if exists "remove own unsent push reminders" on public.push_reminders;
+create policy "remove own unsent push reminders" on public.push_reminders
+  for delete to authenticated using (user_id = auth.uid() and sent_at is null);
+
+-- ---------- blood donor network ----------
+-- A donor's own row: written by the app, read by the server when matching.
+create table if not exists public.donors (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  blood_group text not null check (blood_group in ('A+','A-','B+','B-','AB+','AB-','O+','O-')),
+  lat numeric(5, 2) not null check (lat between 20.3 and 26.8),
+  lng numeric(5, 2) not null check (lng between 87.9 and 92.8),
+  last_donated date,
+  active boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+create index if not exists donors_near on public.donors (blood_group, lat, lng) where active;
+alter table public.donors enable row level security;
+
+drop policy if exists "own donor row" on public.donors;
+create policy "own donor row" on public.donors
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+-- Requests are made only by the server (it checks the daily limit and finds
+-- the donors). The person asking can read their own.
+create table if not exists public.blood_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  blood_group text not null,
+  lat numeric(5, 2) not null,
+  lng numeric(5, 2) not null,
+  place text not null check (char_length(place) <= 80),
+  note text check (char_length(note) <= 200),
+  matched int not null default 0,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  closed_at timestamptz
+);
+create index if not exists blood_requests_user on public.blood_requests (user_id, created_at desc);
+alter table public.blood_requests enable row level security;
+
+drop policy if exists "read own blood requests" on public.blood_requests;
+create policy "read own blood requests" on public.blood_requests
+  for select to authenticated using (user_id = auth.uid());
+
+-- Which donors a request reached (server only).
+create table if not exists public.blood_matches (
+  request_id uuid not null references public.blood_requests (id) on delete cascade,
+  donor_id uuid not null references auth.users (id) on delete cascade,
+  km numeric(5, 1) not null,
+  created_at timestamptz not null default now(),
+  primary key (request_id, donor_id)
+);
+create index if not exists blood_matches_donor on public.blood_matches (donor_id, created_at desc);
+alter table public.blood_matches enable row level security;
+
+-- A donor's "yes", with the number they chose to share (server only).
+create table if not exists public.blood_offers (
+  request_id uuid not null references public.blood_requests (id) on delete cascade,
+  donor_id uuid not null references auth.users (id) on delete cascade,
+  blood_group text,
+  km numeric(5, 1),
+  phone text not null,
+  created_at timestamptz not null default now(),
+  primary key (request_id, donor_id)
+);
+alter table public.blood_offers enable row level security;
+-- blood_matches and blood_offers have no policies: only the server (service role) reads or writes them.

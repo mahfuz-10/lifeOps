@@ -8,21 +8,10 @@ import { canListen, listen, shareOrCopy } from '../lib/device';
 import { Link } from 'react-router';
 import { useStore } from '../state/store';
 import { tr } from '../lib/i18n';
+import { cloudConfigured } from '../lib/cloud';
+import { CAN_RECEIVE, GAP_MONTHS, GROUPS, isGroup } from '../lib/bloodRules';
+import { BloodNetwork } from '../components/BloodNetwork';
 
-const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-/** Who a patient can receive red cells from. */
-const CAN_RECEIVE: Record<string, string[]> = {
-  'O-': ['O-'],
-  'O+': ['O+', 'O-'],
-  'A-': ['A-', 'O-'],
-  'A+': ['A+', 'A-', 'O+', 'O-'],
-  'B-': ['B-', 'O-'],
-  'B+': ['B+', 'B-', 'O+', 'O-'],
-  'AB-': ['AB-', 'A-', 'B-', 'O-'],
-  'AB+': GROUPS,
-};
-/** months a donor waits between whole-blood donations */
-const GAP_MONTHS = 4;
 const RANGE_KM = 3;
 
 interface Donor {
@@ -75,7 +64,7 @@ export default function Blood() {
 
   const { group } = state.bloodNeed;
   const quote = state.bloodNeed.quote ?? tr(`আমার এলাকায় ${group} রক্ত দরকার`, `I need ${group} blood near me`);
-  const from = CAN_RECEIVE[group] ?? [];
+  const from: string[] = isGroup(group) ? CAN_RECEIVE[group] : [];
   const compatible = donors().filter((d) => from.includes(d.group));
   const ready = compatible.filter((d) => d.monthsAgo >= GAP_MONTHS).sort((a, b) => a.km - b.km);
   const list = showAll ? ready : ready.slice(0, 2);
@@ -288,7 +277,7 @@ export default function Blood() {
           </>
         ) : (
           <>
-            <NetworkCard donor={state.donor.active} />
+            {cloudConfigured ? <BloodNetwork group={group} /> : <NetworkCard donor={state.donor.active} />}
             <button className="btn be d-only" onClick={shareRequest}>
               <Icon name="share" /> {tr(`${group} রক্তের অনুরোধ শেয়ার করুন`, `Share a request for ${group} blood`)}
             </button>

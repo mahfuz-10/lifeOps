@@ -17,6 +17,7 @@ import { expiryOf } from '../lib/expiry';
 import { addToCalendar } from '../lib/remind';
 import { useNow, useStore } from '../state/store';
 import type { DocKind, State, VaultDoc } from '../state/types';
+import { cloudConfigured } from '../lib/cloud';
 
 const KIND_ICON: Record<DocKind, IconName> = {
   nid: 'idcard',
@@ -160,6 +161,15 @@ export default function Vault() {
                       return;
                     }
                     dispatch({ type: 'toggleDonor' });
+                    if (cloudConfigured) {
+                      const next: State = { ...state, donor: { ...state.donor, active: !state.donor.active } };
+                      void import('../lib/donorClient').then(async (dc) => {
+                        if (next.donor.active && !(await dc.placeDonor(state.profile.area))) {
+                          toast(tr('লোকেশনের অনুমতি দিন বা প্রোফাইলে এলাকা লিখুন, তাহলে কাছের অনুরোধ আপনার কাছে আসবে', 'Allow location or add your area to the profile, so requests nearby can reach you'), 'warn');
+                        }
+                        await dc.syncDonor(next).catch(() => undefined);
+                      });
+                    }
                     toast(
                       state.donor.active ? tr('রক্তদাতার তালিকা থেকে সরানো হলো', 'Removed from the donor list') : tr('রক্তদাতা হিসেবে যুক্ত হলেন', "You're now listed as a donor"),
                       state.donor.active ? 'info' : 'ok',
