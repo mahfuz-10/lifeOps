@@ -273,8 +273,8 @@ export function CloudSheet() {
         <form onSubmit={submit(async () => (await sendCode(email), setStep('code')))} className="cloud-form">
           <p className="t2">
             {tr(
-              'ইমেইলে একটা কোড পাঠাব। পাসওয়ার্ড মনে রাখতে হবে না। ফোন আর কম্পিউটারে একই LifeOps পাবেন।',
-              "We'll e-mail you a code, no password to remember. Then the same LifeOps is on your phone and computer.",
+              'ইমেইলে একটা sign-in link পাঠাব। পাসওয়ার্ড মনে রাখতে হবে না। ফোন আর কম্পিউটারে একই LifeOps পাবেন।',
+              "We'll e-mail you a sign-in link, no password to remember. Then the same LifeOps is on your phone and computer.",
             )}
           </p>
           <label className="field">
@@ -283,14 +283,19 @@ export function CloudSheet() {
           </label>
           {error && <p className="cloud-err" role="alert">{error}</p>}
           <button className="btn bp" disabled={busy || !/\S+@\S+\.\S+/.test(email)}>
-            {busy ? <span className="spinner" /> : <Icon name="send" size={18} />} {tr('কোড পাঠান', 'Send the code')}
+            {busy ? <span className="spinner" /> : <Icon name="send" size={18} />} {tr('Link পাঠান', 'Send the link')}
           </button>
         </form>
       )}
 
       {step === 'code' && (
         <form onSubmit={submit(async () => void (await verifyCode(email, code)))} className="cloud-form">
-          <p className="t2">{tr(`${email}-এ পাঠানো ৬ অঙ্কের কোড দিন।`, `Enter the 6-digit code sent to ${email}.`)}</p>
+          <p className="t2">
+            {tr(
+              `${email}-এ একটা ইমেইল গেছে। তাতে থাকা "Sign in" link-এ চাপুন, অথবা কোড থাকলে এখানে দিন।`,
+              `We sent an e-mail to ${email}. Tap its "Sign in" link, or enter the code here if it has one.`,
+            )}
+          </p>
           <label className="field">
             <span>{tr('কোড', 'Code')}</span>
             <input

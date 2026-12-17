@@ -53,13 +53,22 @@ let client: Promise<SupabaseClient> | null = null;
 export function cloud(): Promise<SupabaseClient> {
   if (!cloudConfigured) return Promise.reject(cloudError('off'));
   return (client ??= import('@supabase/supabase-js').then((m) =>
-    m.createClient(URL_!, KEY!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }),
+    m.createClient(URL_!, KEY!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }),
   ));
 }
 
-/** Sends a 6-digit sign-in code to the address (an account is made on first use). */
+// The e-mail's sign-in link comes back here with the session in the address
+// (#access_token=…): start the client at once so it is read and cleared.
+if (cloudConfigured && typeof location !== 'undefined' && /[#&](access_token|error_description)=/.test(location.hash)) void cloud();
+
+/**
+ * E-mails a sign-in code and link to the address (an account is made on first
+ * use). Either one signs in: the code needs {{ .Token }} in Supabase's e-mail
+ * template, which custom SMTP unlocks; the link works with the default one.
+ */
 export async function sendCode(email: string): Promise<void> {
-  const { error } = await (await cloud()).auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+  const emailRedirectTo = typeof location !== 'undefined' ? `${location.origin}/` : undefined;
+  const { error } = await (await cloud()).auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo } });
   if (error) throw toCloudError(error);
 }
 
