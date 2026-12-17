@@ -141,7 +141,7 @@ export default function Blood() {
   return (
     <div className="screen" data-screen="blood">
       <div className="wrap">
-        <TopBar left={<BackButton fallback="/sos" />} title={tr('রক্ত খুঁজুন', 'Find blood')} />
+        <TopBar left={<BackButton fallback="/sos" />} title={tr('রক্ত খুঁজুন', 'Find blood')} heading />
 
         <div className="split blood-split">
         <div className="col-a">

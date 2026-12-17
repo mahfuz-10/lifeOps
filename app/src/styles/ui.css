@@ -475,7 +475,8 @@ button.tag {
   font-weight: 600;
   color: var(--ink-3);
 }
-.seg button[aria-pressed='true'] {
+.seg button[aria-pressed='true'],
+.seg button[aria-checked='true'] {
   background: rgba(var(--fg), 0.1);
   color: var(--ink);
 }

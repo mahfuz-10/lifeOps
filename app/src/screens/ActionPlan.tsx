@@ -286,7 +286,7 @@ export default function ActionPlan() {
                       <button
                         className="tag tj"
                         onClick={() => setNotice(e.source.page)}
-                        aria-label={tr(`সূত্র: নোটিশ পৃষ্ঠা ${bn(e.source.page)}`, `Source: notice page ${e.source.page}`)}
+                        aria-label={tr(`নোটিশ পৃ. ${bn(e.source.page)}, সূত্র দেখুন`, `Notice p. ${e.source.page}, see source`)}
                       >
                         {tr('নোটিশ পৃ.', 'Notice p.')} {bn(e.source.page)}
                       </button>

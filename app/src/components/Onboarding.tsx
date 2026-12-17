@@ -96,7 +96,7 @@ export function Onboarding() {
   const h = heads[step - 1];
 
   return (
-    <div className="screen onb" data-screen="onboarding">
+    <main id="main" className="screen onb" data-screen="onboarding">
       <form className="wrap onb-wrap" onSubmit={next}>
         <div className="row between onb-top">
           <button type="button" className="ib" aria-label={tr('আগের ধাপ', 'Previous step')} onClick={() => setStep((s) => s - 1)}>
@@ -182,7 +182,7 @@ export function Onboarding() {
           </p>
         </div>
       </form>
-    </div>
+    </main>
   );
 }
 
@@ -215,7 +215,7 @@ function Welcome({ onStart, onGuest, onDemo }: { onStart: () => void; onGuest: (
     },
   ];
   return (
-    <div className="screen onb" data-screen="welcome">
+    <main id="main" className="screen onb" data-screen="welcome">
       <div className="wrap onb-wrap welcome">
         <div className="row between onb-top">
           <span className="brand">
@@ -225,10 +225,10 @@ function Welcome({ onStart, onGuest, onDemo }: { onStart: () => void; onGuest: (
             </span>
           </span>
           <div className="seg lang-seg" role="radiogroup" aria-label="Language / ভাষা">
-            <button role="radio" aria-checked={lang === 'en'} aria-pressed={lang === 'en'} onClick={() => setLang('en')} lang="en">
+            <button role="radio" aria-checked={lang === 'en'} onClick={() => setLang('en')} lang="en">
               English
             </button>
-            <button role="radio" aria-checked={lang === 'bn'} aria-pressed={lang === 'bn'} onClick={() => setLang('bn')} lang="bn">
+            <button role="radio" aria-checked={lang === 'bn'} onClick={() => setLang('bn')} lang="bn">
               বাংলা
             </button>
           </div>
@@ -278,6 +278,6 @@ function Welcome({ onStart, onGuest, onDemo }: { onStart: () => void; onGuest: (
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

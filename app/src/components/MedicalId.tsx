@@ -36,7 +36,8 @@ export function MedicalIdCard({ onOpen }: { onOpen: () => void }) {
   const { state } = useStore();
   const fam = state.contacts.filter((c) => !c.fixed);
   return (
-    <button className="holo medid press" onClick={onOpen} aria-label={tr('Medical ID বড় করে দেখুন', 'Open Medical ID full size')}>
+    <button className="holo medid press" onClick={onOpen}>
+      <span className="sr-only">{tr('বড় করে দেখুন: ', 'Open full size: ')}</span>
       <span className="in" style={{ display: 'block', padding: 16 }}>
         <span className="row between">
           <span className="tag ti">

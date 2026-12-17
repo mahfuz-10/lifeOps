@@ -81,7 +81,6 @@ function HoldToCall() {
       <div className="hold-ring" ref={ring} aria-hidden="true" />
       <button
         className="hold-btn"
-        aria-label={tr('৯৯৯-এ কল করতে তিন সেকেন্ড চেপে ধরুন', 'Press and hold for three seconds to call 999')}
         aria-describedby="hold-help"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -227,8 +226,9 @@ export default function Crisis() {
         <div className="contacts">
           {state.contacts.map((c) =>
             c.phone ? (
-              <a key={c.id} href={`tel:${c.phone}`} className="glass contact press" aria-label={tr(`${c.name} (${c.relation})-কে কল করুন`, `Call ${c.name} (${c.relation})`)}>
-                <span className={`avatar-sm ${c.tone}`}>{c.initial}</span>
+              <a key={c.id} href={`tel:${c.phone}`} className="glass contact press" >
+                <span className={`avatar-sm ${c.tone}`} aria-hidden="true">{c.initial}</span>
+                <span className="sr-only">{tr('কল করুন: ', 'Call ')}</span>
                 <span style={{ minWidth: 0 }}>
                   <span className="contact-n">{c.name}</span>
                   <span className="t2" style={{ fontSize: 12, display: 'block' }}>
@@ -244,9 +244,8 @@ export default function Crisis() {
                   toast(tr(`${c.name}-এর আসল নম্বর আগে যোগ করুন`, `Add a real number for ${c.name} first`), 'warn');
                   setEditOpen(true);
                 }}
-                aria-label={tr(`${c.name} (${c.relation}), নম্বর যোগ করা হয়নি`, `${c.name} (${c.relation}), no number yet`)}
               >
-                <span className={`avatar-sm ${c.tone}`}>{c.initial}</span>
+                <span className={`avatar-sm ${c.tone}`} aria-hidden="true">{c.initial}</span>
                 <span style={{ minWidth: 0 }}>
                   <span className="contact-n">{c.name}</span>
                   <span className="t2" style={{ fontSize: 12, display: 'block' }}>

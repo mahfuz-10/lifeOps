@@ -170,7 +170,6 @@ export function DocsCard() {
     <Link
       to="/vault"
       className="glass rail-docs press"
-      aria-label={tr(`কাগজপত্র: ${bn(state.docs.length)}টার মধ্যে ${bn(ready)}টা ভল্টে আছে`, `Documents: ${ready} of ${state.docs.length} in your vault`)}
     >
       <div className="row between">
         <span className="t1">{tr('কাগজপত্র', 'Documents')}</span>
@@ -197,7 +196,8 @@ export function MedCard() {
   const fam = state.contacts.filter((c) => !c.fixed);
   return (
     <>
-      <button className="glass rail-med" onClick={() => setOpen(true)} aria-label={tr('Medical ID দেখুন', 'View Medical ID')}>
+      <button className="glass rail-med" onClick={() => setOpen(true)}>
+        <span className="sr-only">{tr('দেখুন: ', 'View ')}</span>
         <span className="rail-blood">{state.profile.blood || '?'}</span>
         <span className="grow">
           <span className="t1" style={{ display: 'block' }}>

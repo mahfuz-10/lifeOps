@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
@@ -103,12 +103,12 @@ export default function Timeline() {
                 key={d}
                 className={`day${isToday ? ' today' : ''}${picked ? ' picked' : ''}`}
                 aria-pressed={picked}
-                aria-label={`${fullDate(d)}${isToday ? tr(', আজ', ', today') : ''}${dot ? `, ${eventLabel(dot)}` : ''}`}
+                aria-label={`${dayShort(d)} ${bn(new Date(d).getDate())}${isToday ? tr(' আজ', ' Today') : ''}, ${fullDate(d)}${dot ? `, ${eventLabel(dot)}` : ''}`}
                 onClick={() => setSel(picked ? null : d)}
               >
-                <span className="dname">{dayShort(d)}</span>
+                <span className="dname">{dayShort(d)}</span>{' '}
                 <span className="dnum">{bn(new Date(d).getDate())}</span>
-                {isToday ? <span className="dtoday">{tr('আজ', 'Today')}</span> : <span className="ddot" style={dot ? { background: EVENT_COLOR[dot], boxShadow: `0 0 8px ${EVENT_COLOR[dot]}` } : undefined} />}
+                {isToday ? <span className="dtoday">{' '}{tr('আজ', 'Today')}</span> : <span className="ddot" style={dot ? { background: EVENT_COLOR[dot], boxShadow: `0 0 8px ${EVENT_COLOR[dot]}` } : undefined} />}
               </button>
             );
           })}
@@ -156,7 +156,7 @@ export default function Timeline() {
               return (
                 <button key={e.id} className="ev-row press" onClick={() => setDetail(e)}>
                   <span className="datebox" style={{ paddingTop: 10 }}>
-                    <span className="dnum" style={{ color: EVENT_COLOR[e.type], display: 'block' }}>
+                    <span className="dnum ev-num" style={{ '--ev': EVENT_COLOR[e.type], '--ev-ink': EVENT_INK[e.type], display: 'block' } as CSSProperties}>
                       {day2(e.at)}
                     </span>
                     <span className="sm mut" style={{ display: 'block' }}>
@@ -242,9 +242,9 @@ function MonthCal({ now, sel, events, onPick }: { now: number; sel: number | nul
           <Icon name="chevron" size={18} />
         </button>
       </div>
-      <div className="mcal-grid" role="grid">
+      <div className="mcal-grid">
         {[6, 0, 1, 2, 3, 4, 5].map((i) => (
-          <span key={i} className="mcal-dn" role="columnheader">
+          <span key={i} className="mcal-dn" aria-hidden="true">
             {daysShortList()[i]}
           </span>
         ))}

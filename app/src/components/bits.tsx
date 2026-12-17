@@ -22,11 +22,11 @@ export function BackButton({ fallback = '/', label, style }: { fallback?: string
   );
 }
 
-export function TopBar({ left, title, right }: { left?: ReactNode; title?: ReactNode; right?: ReactNode }) {
+export function TopBar({ left, title, right, heading }: { left?: ReactNode; title?: ReactNode; right?: ReactNode; heading?: boolean }) {
   return (
     <header className="topbar">
       {left ?? <span className="spacer" />}
-      {title !== undefined && <div className="title">{title}</div>}
+      {title !== undefined && (heading ? <h1 className="title">{title}</h1> : <div className="title">{title}</div>)}
       {right ?? <span className="spacer" />}
     </header>
   );

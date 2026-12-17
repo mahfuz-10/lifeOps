@@ -175,7 +175,7 @@ export function Settings() {
           <Group title={tr('ভাষা', 'Language')}>
             <div className="seg" role="radiogroup" aria-label={tr('ভাষা', 'Language')}>
               {LANGS.map((l) => (
-                <button key={l.id} role="radio" aria-checked={prefs.lang === l.id} aria-pressed={prefs.lang === l.id} onClick={() => prefs.setLang(l.id)} lang={l.id}>
+                <button key={l.id} role="radio" aria-checked={prefs.lang === l.id} onClick={() => prefs.setLang(l.id)} lang={l.id}>
                   {l.label}
                 </button>
               ))}
@@ -185,7 +185,7 @@ export function Settings() {
           <Group title={tr('দেখতে কেমন', 'Appearance')}>
             <div className="seg" role="radiogroup" aria-label={tr('থিম', 'Theme')}>
               {THEMES.map((t) => (
-                <button key={t.id} role="radio" aria-checked={prefs.theme === t.id} aria-pressed={prefs.theme === t.id} onClick={() => prefs.setTheme(t.id)}>
+                <button key={t.id} role="radio" aria-checked={prefs.theme === t.id} onClick={() => prefs.setTheme(t.id)}>
                   <Icon name={t.icon} size={17} /> {t.label}
                 </button>
               ))}

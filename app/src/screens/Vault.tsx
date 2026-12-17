@@ -74,8 +74,10 @@ export default function Vault() {
   return (
     <div className="screen has-nav" data-screen="vault">
       <div className="wrap">
+        <h1 className="sr-only">{tr('ভল্ট', 'Vault')}</h1>
         <header className="row between">
-          <button className="row press vault-me" style={{ gap: 12, minWidth: 0 }} onClick={openAccount} aria-label={tr('অ্যাকাউন্ট', 'Account')}>
+          <button className="row press vault-me" style={{ gap: 12, minWidth: 0 }} onClick={openAccount}>
+            <span className="sr-only">{tr('অ্যাকাউন্ট: ', 'Account: ')}</span>
             <span className="avatar lg">
               <AvatarFace profile={state.profile} size={24} />
             </span>
@@ -97,7 +99,7 @@ export default function Vault() {
             </button>
             <button
               className="ib lang-btn"
-              aria-label={tr('Switch to English', 'বাংলায় দেখুন')}
+              aria-label={tr('EN, switch to English', 'বাং, বাংলায় দেখুন')}
               onClick={() => prefs.setLang(prefs.lang === 'bn' ? 'en' : 'bn')}
               lang={prefs.lang === 'bn' ? 'en' : 'bn'}
             >
@@ -244,7 +246,6 @@ export default function Vault() {
                         key={d.id}
                         className="doc missing press"
                         onClick={() => attach({ slot: { id: d.id, title: d.title } })}
-                        aria-label={tr(`${d.title} নেই, যোগ করুন`, `${d.title} missing, add it`)}
                       >
                         <span className="row between">
                           <span className="sq md ss">

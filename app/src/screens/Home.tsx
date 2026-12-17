@@ -172,7 +172,7 @@ export default function Home() {
     <div className="screen has-nav" data-screen="home">
       <div className="wrap">
         <header className="row between">
-          <Link to="/" className="only-mobile" aria-label={tr('LifeOps হোম', 'LifeOps home')}>
+          <Link to="/" className="only-mobile">
             <Brand compact />
           </Link>
           <div className="row" style={{ gap: 8, marginLeft: 'auto' }}>

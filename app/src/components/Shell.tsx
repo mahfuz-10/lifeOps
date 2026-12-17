@@ -119,7 +119,7 @@ function BottomNav({ pathname }: { pathname: string }) {
     <nav className="nav" aria-label={tr('মূল মেনু', 'Main menu')}>
       {item(home)}
       {item(plans)}
-      <Link to="/sos" className="sos" onClick={() => vibrate(30)} aria-label={tr('জরুরি সাহায্য', 'Emergency help')}>
+      <Link to="/sos" className="sos" onClick={() => vibrate(30)} aria-label={tr('SOS, জরুরি সাহায্য', 'SOS, emergency help')}>
         SOS
       </Link>
       {item(timeline)}
@@ -132,7 +132,7 @@ function Sidebar({ pathname }: { pathname: string }) {
   const { state } = useStore();
   return (
     <aside className="side" aria-label={tr('পাশের মেনু', 'Sidebar')}>
-      <Link to="/" aria-label={tr('LifeOps হোম', 'LifeOps home')}>
+      <Link to="/">
         <Brand />
       </Link>
       <button className="side-search" onClick={openPalette} title={tr('খুঁজুন', 'Search')}>
@@ -169,7 +169,8 @@ function Sidebar({ pathname }: { pathname: string }) {
             <span>{tr('সেটিংস', 'Settings')}</span>
           </button>
         </div>
-        <button className="me glass press" onClick={openAccount} aria-label={tr('অ্যাকাউন্ট', 'Account')}>
+        <button className="me glass press" onClick={openAccount}>
+          <span className="sr-only">{tr('অ্যাকাউন্ট: ', 'Account: ')}</span>
           <span className="avatar">
             <AvatarFace profile={state.profile} />
           </span>
