@@ -142,10 +142,12 @@ create table if not exists public.push_reminders (
   title text not null check (char_length(title) <= 120),
   body text not null check (char_length(body) <= 300),
   url text not null default '/' check (url like '/%' and char_length(url) <= 200),
+  stale_at timestamptz,          -- not sent after this (the date itself has come)
   sent_at timestamptz,
   error text,
   unique (user_id, key)
 );
+alter table public.push_reminders add column if not exists stale_at timestamptz;
 create index if not exists push_reminders_due on public.push_reminders (send_at) where sent_at is null;
 alter table public.push_reminders enable row level security;
 
@@ -159,7 +161,7 @@ create policy "add own push reminders" on public.push_reminders
   with check (
     user_id = auth.uid()
     and sent_at is null
-    and (select count(*) from public.push_reminders r where r.user_id = auth.uid() and r.sent_at is null) < 60
+    and (select count(*) from public.push_reminders r where r.user_id = auth.uid() and r.sent_at is null) < 120
   );
 
 drop policy if exists "remove own unsent push reminders" on public.push_reminders;
@@ -231,3 +233,19 @@ create table if not exists public.blood_offers (
 );
 alter table public.blood_offers enable row level security;
 -- blood_matches and blood_offers have no policies: only the server (service role) reads or writes them.
+
+-- ---------- sending on time ----------
+-- Reminders come the night before (9 pm) and 2 hours before each date, so the
+-- sender has to run often. Vercel's free plan runs app/vercel.json's cron only
+-- once a day, so let Supabase call it every 10 minutes instead. After the app is
+-- online, put in its address and your CRON_SECRET, then run these lines:
+--
+--   create extension if not exists pg_cron;
+--   create extension if not exists pg_net;
+--   select cron.schedule('lifeops-reminders', '*/10 * * * *', $$
+--     select net.http_get(
+--       url := 'https://YOUR-APP.vercel.app/api/sms-cron',
+--       headers := jsonb_build_object('Authorization', 'Bearer YOUR_CRON_SECRET'))
+--   $$);
+--
+-- To stop it:  select cron.unschedule('lifeops-reminders');

@@ -505,8 +505,8 @@ function PushPanel({ state }: { state: State }) {
           needsInstallForPush()
             ? tr('iPhone-এ আগে Share → Add to Home Screen দিয়ে LifeOps যোগ করুন, তারপর সেখান থেকে খুলে চালু করুন।', 'On iPhone, first add LifeOps with Share → Add to Home Screen, then open it from there to turn this on.')
             : on
-              ? tr('চালু · শেষ তারিখের ৩ দিন আর ১ দিন আগে, আর donor হলে কাছের রক্তের অনুরোধ', 'On · 3 days and 1 day before each last date, and blood requests nearby if you are a donor')
-              : tr('শেষ তারিখের আগে, আর donor হলে কাছে কারো রক্ত দরকার হলে, ফোনে নোটিফিকেশন আসবে।', 'Get a notification before each last date and, if you are a donor, when someone nearby needs blood.')
+              ? tr('চালু · প্রতিটা তারিখের আগের দিন রাত ৯টায় আর ২ ঘণ্টা আগে, আর donor হলে কাছের রক্তের অনুরোধ', 'On · the night before (9 pm) and 2 hours before every date, and blood requests nearby if you are a donor')
+              : tr('app বন্ধ থাকলেও প্রতিটা তারিখের আগের দিন রাতে আর ২ ঘণ্টা আগে নোটিফিকেশন আসবে; donor হলে কাছের রক্তের অনুরোধও।', 'Even with LifeOps closed: a notification the night before and 2 hours before every date and, if you are a donor, blood requests nearby.')
         }
       />
       {!needsInstallForPush() && on !== undefined && (

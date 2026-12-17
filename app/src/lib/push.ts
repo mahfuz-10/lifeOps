@@ -5,8 +5,8 @@
 // iPhone: works only after "Add to Home Screen" (iOS 16.4 or later).
 import type { State } from '../state/types';
 import { cloud, cloudError, toCloudError } from './cloud';
-import { isBn, tr } from './i18n';
-import { plannedSms } from './smsClient';
+import { isBn } from './i18n';
+import { alertsFor } from './remind';
 import { hashText, patchMeta, readMeta } from './sync';
 
 export const pushSupported = () =>
@@ -91,17 +91,29 @@ export async function disablePush(): Promise<void> {
   if (!count) await db.from('push_reminders').delete().eq('user_id', meta.user).is('sent_at', null);
 }
 
-/** Writes the last-date reminders (same days as SMS), replacing the unsent ones. Skips when nothing changed. */
+/** most reminders waiting in the cloud at once (the database allows 120) */
+const MAX_WAITING = 100;
+
+/**
+ * Writes every reminder LifeOps would show (the night before and 2 hours
+ * before each date, paper expiry), replacing the unsent ones, so they arrive
+ * even when the app is closed. Skips when nothing changed.
+ */
 export async function pushReminders(s: State, now: number, force = false): Promise<void> {
   const meta = readMeta();
   if (!meta?.push) return;
-  const list = plannedSms(s, now).map((r) => ({
-    key: r.key,
-    send_at: r.send_at,
-    title: tr('শেষ তারিখ আসছে', 'Last date coming up'),
-    body: r.body.replace(/^LifeOps: /, ''),
-    url: `/plan/${r.key.split(':')[0]}`,
-  }));
+  const list = alertsFor(s, now)
+    .filter((a) => a.at > now + 60_000 && a.at < a.until)
+    .sort((a, b) => a.at - b.at)
+    .slice(0, MAX_WAITING)
+    .map((a) => ({
+      key: a.key,
+      send_at: new Date(a.at).toISOString(),
+      stale_at: new Date(a.until).toISOString(),
+      title: a.title.slice(0, 120),
+      body: a.body.slice(0, 300),
+      url: a.url.startsWith('/') ? a.url.slice(0, 200) : '/timeline',
+    }));
   const hash = hashText(JSON.stringify(list));
   if (!force && hash === meta.pushHash) return;
   const db = await cloud();

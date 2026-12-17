@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { clearDevice } from '../lib/erase';
 import { tr, usePrefs, type Lang, type Theme } from '../lib/i18n';
-import { addToCalendar, askNotify, notifyPermission, showNotification } from '../lib/remind';
+import { addToCalendar, askNotify, closedHint, notifyPermission, showNotification } from '../lib/remind';
 import { upcoming } from '../state/derive';
 import { useNow, useStore } from '../state/store';
 import type { Contact } from '../state/types';
@@ -112,7 +112,7 @@ export function Settings() {
       : perm === 'denied'
         ? tr('Browser-এ বন্ধ করা আছে', 'Blocked in browser settings')
         : prefs.notify
-          ? tr('App খোলা থাকলে সময়মতো জানাবে', 'Alerts arrive on time while the app is open')
+          ? tr('আগের দিন রাতে আর ২ ঘণ্টা আগে, app খোলা থাকলে। ', 'The night before and 2 hours before, while the app is open. ') + closedHint()
           : tr('শেষ তারিখের আগে ফোনে জানাবে', 'Get alerts before deadlines');
 
   const LANGS: { id: Lang; label: string }[] = [

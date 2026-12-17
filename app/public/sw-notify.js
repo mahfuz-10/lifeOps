@@ -28,7 +28,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(m.title || 'LifeOps', {
       body: m.body || '',
       tag: m.tag,
-      renotify: !!m.tag,
+      // a blood request rings again when updated; a reminder the app already showed does not
+      renotify: urgent || (typeof m.tag === 'string' && m.tag.startsWith('offer-')),
       requireInteraction: urgent,
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',

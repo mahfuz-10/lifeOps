@@ -12,6 +12,7 @@ import { eventSettled } from '../state/derive';
 import { useStore } from '../state/store';
 import type { LifeEvent, State } from '../state/types';
 import { EXPIRY_ALERT_DAYS } from './expiry';
+import { cloudConfigured } from './cloud';
 
 const FIRED = 'lifeops.fired';
 const HOUR = 3_600_000;
@@ -21,9 +22,27 @@ const STALE = 6 * HOUR;
 export interface Alert {
   key: string;
   at: number;
+  /** too late to be useful after this (the event itself has started) */
+  until: number;
   title: string;
   body: string;
   url: string;
+}
+
+/** the evening before a date: 9 pm */
+export const NIGHT_HOUR = 21;
+/** how long before a timed item the second alert comes */
+export const SOON_MS = 2 * HOUR;
+
+/**
+ * When the two alerts for a date go off: the night before (9 pm), and 2 hours
+ * before (or 9 am on the day, for an all-day item).
+ */
+export function reminderTimes(e: Pick<LifeEvent, 'at' | 'allDay'>): [night: number, soon: number] {
+  const n = new Date(e.at);
+  n.setDate(n.getDate() - 1);
+  n.setHours(NIGHT_HOUR, 0, 0, 0);
+  return [n.getTime(), e.allDay ? at9(e.at) : e.at - SOON_MS];
 }
 
 const at9 = (t: number, dayOffset = 0) => {
@@ -37,21 +56,38 @@ const at9 = (t: number, dayOffset = 0) => {
 export function alertsFor(s: State, now: number): Alert[] {
   const out: Alert[] = [];
   for (const e of s.events) {
-    if (e.at < now - STALE) continue;
+    if (e.at + STALE < now) continue;
     if (eventSettled(e, s, now)) continue;
     const plan = e.deadlineOf ? s.plans.find((p) => p.id === e.deadlineOf) : undefined;
     if (plan && !plan.reminders) continue;
     const url = e.link ?? (e.planId ? `/plan/${e.planId}` : '/timeline');
     const when = `${dayMonth(e.at)}${e.allDay ? '' : ', ' + clock(e.at)}`;
-    if (e.type === 'deadline') {
-      out.push({ key: `${e.id}:d-1`, at: at9(e.at, -1), title: tr(`কাল শেষ দিন: ${e.title}`, `Due tomorrow: ${e.title}`), body: when, url });
-      out.push({ key: `${e.id}:d0`, at: Math.min(at9(e.at), e.at - HOUR), title: tr(`আজ শেষ দিন: ${e.title}`, `Due today: ${e.title}`), body: when, url });
-    } else if (e.type === 'appointment') {
-      out.push({ key: `${e.id}:d-1`, at: at9(e.at, -1) + 11 * HOUR, title: tr(`কাল: ${e.title}`, `Tomorrow: ${e.title}`), body: when, url });
-      if (!e.allDay) out.push({ key: `${e.id}:h-2`, at: e.at - 2 * HOUR, title: tr(`২ ঘণ্টা পরে: ${e.title}`, `In 2 hours: ${e.title}`), body: when, url });
-    } else {
-      out.push({ key: `${e.id}:at`, at: e.allDay ? at9(e.at) : e.at, title: e.title, body: e.note ?? when, url });
-    }
+    const [night, soon] = reminderTimes(e);
+    const due = e.type === 'deadline';
+    out.push({
+      key: `${e.id}:n`,
+      at: night,
+      until: e.at,
+      title: due ? tr(`কাল শেষ দিন: ${e.title}`, `Due tomorrow: ${e.title}`) : tr(`কাল: ${e.title}`, `Tomorrow: ${e.title}`),
+      body: when,
+      url,
+    });
+    out.push({
+      key: `${e.id}:s`,
+      at: soon,
+      until: e.at,
+      title: e.allDay
+        ? due
+          ? tr(`আজ শেষ দিন: ${e.title}`, `Due today: ${e.title}`)
+          : tr(`আজ: ${e.title}`, `Today: ${e.title}`)
+        : due
+          ? tr(`আর ২ ঘণ্টা বাকি: ${e.title}`, `2 hours left: ${e.title}`)
+          : tr(`২ ঘণ্টা পরে: ${e.title}`, `In 2 hours: ${e.title}`),
+      body: when,
+      url,
+    });
+    // a plain reminder also rings at its own time
+    if (e.type === 'reminder' && !e.allDay) out.push({ key: `${e.id}:at`, at: e.at, until: e.at + STALE, title: e.title, body: e.note ?? when, url });
   }
   for (const d of s.docs) {
     if (!d.expiresAt || !d.addedAt) continue;
@@ -62,7 +98,7 @@ export function alertsFor(s: State, now: number): Alert[] {
         before === 0
           ? tr(`আজ মেয়াদ শেষ: ${d.title}`, `${d.title} expires today`)
           : tr(`${d.title}: মেয়াদ শেষ হতে ${bn(before)} দিন বাকি`, `${d.title} expires in ${before} days`);
-      out.push({ key: `doc-${d.id}:${d.expiresAt}:${before}`, at, title, body: tr('নবায়নের প্রস্তুতি নিন', 'Time to plan the renewal'), url: '/vault' });
+      out.push({ key: `doc-${d.id}:${d.expiresAt}:${before}`, at, until: d.expiresAt + 24 * HOUR, title, body: tr('নবায়নের প্রস্তুতি নিন', 'Time to plan the renewal'), url: '/vault' });
     }
   }
   return out;
@@ -122,7 +158,7 @@ export function useReminders() {
       const fired = readFired();
       let changed = false;
       for (const a of alertsFor(state, now)) {
-        if (fired[a.key] || a.at > now || now - a.at > STALE) continue;
+        if (fired[a.key] || a.at > now || now - a.at > STALE || now > a.until) continue;
         fired[a.key] = now;
         changed = true;
         void showNotification(a.title, a.body, a.url, a.key);
@@ -142,6 +178,16 @@ export function useReminders() {
   }, [state, notify]);
 }
 
+/** How to get alerts while LifeOps is closed, in one sentence. */
+export function closedHint(): string {
+  return cloudConfigured
+    ? tr(
+        'app বন্ধ থাকলেও পেতে Account → Sign in ও sync-এ নোটিফিকেশন চালু করুন, বা ফোনের ক্যালেন্ডারে যোগ করুন।',
+        'To get them with LifeOps closed, turn on notifications in Account → Sign in and sync, or add the date to your phone calendar.',
+      )
+    : tr('app বন্ধ থাকলেও পেতে তারিখটা ফোনের ক্যালেন্ডারে যোগ করুন।', 'To get them with LifeOps closed, add the date to your phone calendar.');
+}
+
 /* ---------------- calendar (.ics) ---------------- */
 
 const icsDate = (t: number) => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -151,13 +197,19 @@ const icsDay = (t: number) => {
 };
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, (m) => '\\' + m);
 
-/** Alarms per type: deadlines a day before and on the morning; appointments 2 h before. */
-const ALARMS: Record<LifeEvent['type'], string[]> = {
-  deadline: ['-P1D', '-PT12H'],
-  appointment: ['-P1D', '-PT2H'],
-  reminder: ['PT0M'],
-  good: ['PT0M'],
-};
+/** Calendar alarms, the same as LifeOps' own: the night before and 2 hours before (9 am for all-day). */
+function alarms(e: LifeEvent): string[] {
+  const [night, soon] = reminderTimes(e);
+  // all-day items start at midnight in the calendar
+  const start = e.allDay ? new Date(new Date(e.at).setHours(0, 0, 0, 0)).getTime() : e.at;
+  const rel = (t: number) => {
+    const m = Math.round((t - start) / 60_000);
+    return m < 0 ? `-PT${-m}M` : `PT${m}M`;
+  };
+  const out = [rel(night), rel(soon)];
+  if (e.type === 'reminder' && !e.allDay) out.push('PT0M');
+  return out;
+}
 
 export function toIcs(events: LifeEvent[]): string {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LifeOps//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
@@ -173,7 +225,7 @@ export function toIcs(events: LifeEvent[]): string {
     }
     lines.push(`SUMMARY:${esc(e.title)}`);
     if (e.note) lines.push(`DESCRIPTION:${esc(e.note)}`);
-    for (const trigger of ALARMS[e.type]) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.title)}`, `TRIGGER:${trigger}`, 'END:VALARM');
+    for (const trigger of alarms(e)) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.title)}`, `TRIGGER:${trigger}`, 'END:VALARM');
     lines.push('END:VEVENT');
   }
   lines.push('END:VCALENDAR');

@@ -154,12 +154,12 @@ export async function handleSmsCron(req: IncomingMessage, res: ServerResponse) {
   send(res, 200, { ok: true, due: due?.length ?? 0, sent: ok, skipped: plan.skip.length, push: pushed });
 }
 
-/** Push reminders that are due (up to 36 hours late), to every device of the user. */
+/** Push reminders that are due (not after their date), to every device of the user. */
 async function sendDuePush(d: NonNullable<ReturnType<typeof db>>) {
   const now = Date.now();
   const { data: due } = await d
     .from('push_reminders')
-    .select('id, user_id, title, body, url')
+    .select('id, user_id, key, title, body, url, stale_at')
     .is('sent_at', null)
     .is('error', null)
     .lte('send_at', new Date(now).toISOString())
@@ -168,7 +168,13 @@ async function sendDuePush(d: NonNullable<ReturnType<typeof db>>) {
     .limit(1000);
   let sent = 0;
   for (const r of due ?? []) {
-    const reached = await pushTo(d, [r.user_id], () => ({ title: r.title, body: r.body, url: r.url, tag: `r-${r.id}` }));
+    // e.g. "2 hours before" when the sender ran late and the time has come
+    if (r.stale_at && Date.parse(r.stale_at) <= now) {
+      await d.from('push_reminders').update({ error: 'late' }).eq('id', r.id);
+      continue;
+    }
+    // same tag as the app's own alert, so the phone shows it once
+    const reached = await pushTo(d, [r.user_id], () => ({ title: r.title, body: r.body, url: r.url, tag: r.key }));
     if (reached.size) {
       sent++;
       await d.from('push_reminders').update({ sent_at: new Date().toISOString() }).eq('id', r.id);

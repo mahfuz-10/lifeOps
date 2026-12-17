@@ -7,7 +7,7 @@ import { useToast } from '../components/Toast';
 import { TopBar } from '../components/bits';
 import { addDays, bn, clock, day2, dayDiff, dayShort, daysAhead, daysShortList, fullDate, monthName, startOfDay, weekStart } from '../lib/bn';
 import { tr } from '../lib/i18n';
-import { addToCalendar } from '../lib/remind';
+import { addToCalendar, closedHint } from '../lib/remind';
 import { EVENT_COLOR, EVENT_INK, doneLabel, eventLabel, eventNote, eventSettled, upcoming } from '../state/derive';
 import { uid, useNow, useStore } from '../state/store';
 import type { EventType, LifeEvent } from '../state/types';
@@ -387,6 +387,17 @@ function AddSheet({ open, now, onClose, onAdd }: { open: boolean; now: number; o
             <input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </label>
         </div>
+        <p className="row sm mut" style={{ margin: 0, lineHeight: 1.5, gap: 8, alignItems: 'flex-start' }}>
+          <span aria-hidden="true" style={{ flex: 'none', marginTop: 2 }}>
+            <Icon name="bell" size={15} />
+          </span>
+          <span>
+          {time
+            ? tr('আগের দিন রাত ৯টায় আর ২ ঘণ্টা আগে মনে করিয়ে দেব।', 'You will be reminded the night before (9 pm) and 2 hours before.')
+            : tr('আগের দিন রাত ৯টায় আর সেদিন সকাল ৯টায় মনে করিয়ে দেব।', 'You will be reminded the night before (9 pm) and at 9 am on the day.')}{' '}
+          {closedHint()}
+          </span>
+        </p>
         <button className="btn bp" type="submit">
           <Icon name="plus" stroke={2.5} /> {tr('টাইমলাইনে যোগ করুন', 'Add to timeline')}
         </button>
