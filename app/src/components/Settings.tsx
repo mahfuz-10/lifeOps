@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { clearFiles } from '../lib/files';
+import { clearDevice } from '../lib/erase';
 import { tr, usePrefs, type Lang, type Theme } from '../lib/i18n';
 import { addToCalendar, askNotify, notifyPermission, showNotification } from '../lib/remind';
 import { upcoming } from '../state/derive';
@@ -126,17 +126,12 @@ export function Settings() {
   ];
 
   const doConfirm = async () => {
-    await clearFiles();
-    // notices waiting for the internet had their files in there
-    localStorage.removeItem('lifeops.queue');
-    // this device stops syncing (the cloud copy stays until deleted from Account)
-    localStorage.removeItem('lifeops.sync');
-    localStorage.removeItem('lifeops.donor');
+    // the cloud copy, if any, stays until deleted from Account
+    await clearDevice({ keepFired: confirm === 'demo' });
     if (confirm === 'demo') {
       dispatch({ type: 'loadDemo' });
       toast(tr('ডেমো চালু হলো', 'Demo loaded'), 'ok');
     } else if (confirm === 'own' || confirm === 'erase') {
-      localStorage.removeItem('lifeops.fired');
       resetTips();
       dispatch({ type: 'restart' });
     }

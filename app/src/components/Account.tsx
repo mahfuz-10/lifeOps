@@ -12,8 +12,10 @@ import { Icon, type IconName } from './Icon';
 import { MedicalIdSheet } from './MedicalId';
 import { openProfile, openSettings } from './Settings';
 import { Sheet } from './Sheet';
-import { openCloud, useSyncStatus } from './Cloud';
-import { cloudConfigured } from '../lib/cloud';
+import { openCloud, signOutHere, useSyncStatus } from './Cloud';
+import { cloudConfigured, useCloudUser } from '../lib/cloud';
+import { clearDevice } from '../lib/erase';
+import { resetTips } from './Guide';
 import { syncLabel } from '../lib/sync';
 import { useToast } from './Toast';
 
@@ -85,6 +87,9 @@ export function AccountSheet() {
   const [medOpen, setMedOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Backup | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState('');
+  const user = useCloudUser();
   const sync = useSyncStatus();
   const syncOn = cloudConfigured && sync.phase !== 'off';
 
@@ -97,10 +102,36 @@ export function AccountSheet() {
   const close = () => {
     setOpen(false);
     setPending(null);
+    setLeaving(false);
+    setLeaveError('');
   };
   const then = (fn: () => void) => {
     close();
     setTimeout(fn, 140);
+  };
+
+  /** Ends the session on this phone; `erase` also clears it and goes back to the start. */
+  const leave = async (cloudToo: boolean, erase: boolean) => {
+    setBusy(true);
+    setLeaveError('');
+    try {
+      if (cloudToo) await signOutHere(state, erase);
+      if (erase) {
+        await clearDevice();
+        resetTips();
+        dispatch({ type: 'restart' });
+        close();
+        navigate('/', { replace: true });
+      } else close();
+      toast(
+        demo ? tr('ডেমো থেকে বের হলেন', 'You left the demo') : erase ? tr('Sign out হলো, এই ফোনের তথ্য মুছে গেছে', 'Signed out and this phone is cleared') : tr('Sign out হলো', 'Signed out'),
+        'ok',
+      );
+    } catch (e) {
+      setLeaveError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const p = state.profile;
@@ -155,7 +186,20 @@ export function AccountSheet() {
   return (
     <>
       <Sheet open={open} onClose={close} title={tr('অ্যাকাউন্ট', 'Account')}>
-        {pending ? (
+        {leaving ? (
+          <LeaveView
+            demo={demo}
+            email={user ? (user.email ?? '') : null}
+            busy={busy}
+            error={leaveError}
+            onBackup={busy ? undefined : backup}
+            onLeave={(cloudToo, erase) => void leave(cloudToo, erase)}
+            onCancel={() => {
+              setLeaving(false);
+              setLeaveError('');
+            }}
+          />
+        ) : pending ? (
           <div className="col" style={{ gap: 14 }}>
             <div className="glass li" style={{ padding: '14px 16px', alignItems: 'flex-start' }}>
               <span className="sq md sb">
@@ -321,6 +365,11 @@ export function AccountSheet() {
             <button className="btn bg" onClick={() => then(openSettings)}>
               <Icon name="settings" size={18} /> {tr('সেটিংস', 'Settings')}
             </button>
+            {state.mode !== 'setup' && (
+              <button className="btn bg acct-leave" onClick={() => setLeaving(true)}>
+                <Icon name="logout" size={18} /> {demo ? tr('ডেমো থেকে বের হন', 'Leave the demo') : tr('Sign out', 'Sign out')}
+              </button>
+            )}
             <p className="sm mut set-foot">
               <Icon name="lock" size={15} />{' '}
               {syncOn
@@ -332,5 +381,93 @@ export function AccountSheet() {
       </Sheet>
       <MedicalIdSheet open={medOpen} onClose={() => setMedOpen(false)} />
     </>
+  );
+}
+
+/** What signing out means here, said plainly, with the safe choice first. */
+function LeaveView({
+  demo,
+  email,
+  busy,
+  error,
+  onBackup,
+  onLeave,
+  onCancel,
+}: {
+  demo: boolean;
+  /** signed in to the cloud as this address; null when not signed in */
+  email: string | null;
+  busy: boolean;
+  error: string;
+  onBackup?: () => void;
+  onLeave: (cloudToo: boolean, erase: boolean) => void;
+  onCancel: () => void;
+}) {
+  const box = (icon: IconName, tone: string, title: string, text: string) => (
+    <div className="glass li" style={{ padding: '14px 16px', alignItems: 'flex-start' }}>
+      <span className={`sq md ${tone}`}>
+        <Icon name={icon} size={19} />
+      </span>
+      <span style={{ fontSize: 15, lineHeight: 1.55 }}>
+        <b style={{ display: 'block', marginBottom: 2 }}>{title}</b>
+        {text}
+      </span>
+    </div>
+  );
+  return (
+    <div className="col" style={{ gap: 12 }}>
+      {demo
+        ? box('logout', 'si', tr('ডেমো থেকে বের হবেন?', 'Leave the demo?'), tr('নমুনা তথ্য মুছে যাবে, আপনি শুরুর পাতায় ফিরবেন। সেখান থেকে নিজের তথ্য দিয়ে শুরু করতে পারবেন।', 'The sample data is removed and you go back to the start, where you can begin with your own details.'))
+        : email !== null
+          ? box(
+              'cloud',
+              'sj',
+              tr('Sign out করবেন?', 'Sign out?'),
+              tr(
+                `${email ? email + ' হিসেবে sign in করা আছে। ' : ''}আপনার তথ্য cloud-এ তালা দেওয়া অবস্থায় থাকবে; আবার sign in করলে ফিরে পাবেন। অন্যের ফোন হলে এই ফোন থেকেও মুছে দিন।`,
+                `${email ? 'Signed in as ' + email + '. ' : ''}Your data stays locked in the cloud; sign in again to get it back. If this is not your phone, also clear it from this phone.`,
+              ),
+            )
+          : box(
+              'lock',
+              'se',
+              tr('Sign out করলে এই ফোনের সব তথ্য মুছে যাবে', 'Signing out erases everything on this phone'),
+              tr(
+                'এখানে কোনো online account নেই: আপনার প্ল্যান, কাগজ আর তারিখ শুধু এই ফোনেই আছে। রাখতে চাইলে আগে backup ডাউনলোড করুন।',
+                'There is no online account here: your plans, papers and dates exist only on this phone. Download a backup first if you want to keep them.',
+              ),
+            )}
+      {error && (
+        <p className="cloud-err" role="alert" style={{ margin: 0 }}>
+          {error}
+        </p>
+      )}
+      {demo ? (
+        <button className="btn bp" disabled={busy} onClick={() => onLeave(false, true)}>
+          {busy ? <span className="spinner" /> : <Icon name="logout" size={18} />} {tr('হ্যাঁ, ডেমো থেকে বের হন', 'Yes, leave the demo')}
+        </button>
+      ) : email !== null ? (
+        <>
+          <button className="btn bp" disabled={busy} onClick={() => onLeave(true, false)}>
+            {busy ? <span className="spinner" /> : <Icon name="logout" size={18} />} {tr('Sign out, এই ফোনে তথ্য থাকুক', 'Sign out, keep data on this phone')}
+          </button>
+          <button className="btn be" disabled={busy} onClick={() => onLeave(true, true)}>
+            <Icon name="trash" size={18} /> {tr('Sign out করে এই ফোন থেকে মুছুন', 'Sign out and clear this phone')}
+          </button>
+        </>
+      ) : (
+        <>
+          <button className="btn bp" disabled={busy || !onBackup} onClick={onBackup}>
+            <Icon name="download" size={18} /> {tr('আগে backup ডাউনলোড করুন', 'Download a backup first')}
+          </button>
+          <button className="btn be" disabled={busy} onClick={() => onLeave(false, true)}>
+            {busy ? <span className="spinner" /> : <Icon name="trash" size={18} />} {tr('সব মুছে sign out করুন', 'Erase and sign out')}
+          </button>
+        </>
+      )}
+      <button className="btn bg" onClick={onCancel} data-autofocus>
+        {tr('থাক', 'Cancel')}
+      </button>
+    </div>
   );
 }

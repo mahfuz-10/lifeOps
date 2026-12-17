@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { Icon, type IconName } from './Icon';
 import { Sheet } from './Sheet';
 import { useToast } from './Toast';
-import { CloudError, cloudConfigured, cloudMessage, sendCode, signOutCloud, toCloudError, useCloudUser, verifyCode } from '../lib/cloud';
+import { CloudError, cloudConfigured, cloudError, cloudMessage, sendCode, signOutCloud, toCloudError, useCloudUser, verifyCode } from '../lib/cloud';
 import { cryptoReady } from '../lib/crypto';
 import { tr } from '../lib/i18n';
 import { forgetDonor, leaveNetwork, syncDonor } from '../lib/donorClient';
@@ -442,6 +442,21 @@ const leaveCloud = async () => {
   await disablePush().catch(() => undefined);
   await leaveNetwork().catch(() => undefined);
 };
+
+/**
+ * Signs out on this device. With `remove`, the latest changes are saved to the
+ * cloud first (it refuses when that is not possible), then the caller erases the phone.
+ */
+export async function signOutHere(s: State, remove: boolean): Promise<void> {
+  if (remove && (await syncState().catch(() => 'off')) === 'on') {
+    if (!navigator.onLine) throw cloudError('offline');
+    if ((await pushState(s, true)) === 'conflict')
+      throw new CloudError('conflict', tr('ফোন আর cloud দুটোতেই পরিবর্তন আছে। আগে Sign in ও sync খুলে কোনটা রাখবেন বেছে নিন।', 'Both this phone and the cloud have changes. Open Sign in and sync and choose which to keep first.'));
+  }
+  await leaveCloud();
+  await lockSync();
+  await signOutCloud();
+}
 
 /** Notifications that arrive while LifeOps is closed: last dates, and blood requests for donors. */
 function PushPanel({ state }: { state: State }) {
