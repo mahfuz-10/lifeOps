@@ -54,14 +54,14 @@ export default function Privacy() {
         <Part icon="sparkle" title={tr('AI দিয়ে নোটিশ পড়া', 'Reading a notice with AI')}>
           <p>
             {tr(
-              'আপনি নিজে কোনো নোটিশ পড়াতে দিলে বা নোটিশ নিয়ে প্রশ্ন করলে, শুধু সেই নোটিশটা (ছবি, PDF বা লেখা) আর প্রশ্নটা LifeOps-এর সার্ভার হয়ে Anthropic-এর Claude AI-তে যায়। আপনার নাম, ভল্ট বা অন্য কিছু যায় না।',
-              'When you choose to have a notice read, or ask about one, only that notice (photo, PDF or text) and your question go through the LifeOps server to Anthropic’s Claude AI. Your name, vault and anything else are not sent.',
+              'আপনি নিজে কোনো নোটিশ পড়াতে দিলে বা নোটিশ নিয়ে প্রশ্ন করলে, শুধু সেই নোটিশটা (ছবি, PDF বা লেখা) আর প্রশ্নটা LifeOps-এর সার্ভার হয়ে একটা AI সেবায় যায়: Google-এর Gemini, বা Anthropic-এর Claude। আপনার নাম, ভল্ট বা অন্য কিছু যায় না।',
+              'When you choose to have a notice read, or ask about one, only that notice (photo, PDF or text) and your question go through the LifeOps server to an AI service: Google’s Gemini, or Anthropic’s Claude. Your name, vault and anything else are not sent.',
             )}
           </p>
           <p>
             {tr(
-              'LifeOps-এর সার্ভার নোটিশটা রাখে না, শুধু উত্তর ফেরত দেয়। Anthropic নোটিশটা কীভাবে সামলায় তা তাদের নিজস্ব নীতিতে বলা আছে (anthropic.com/legal/privacy)।',
-              'The LifeOps server does not keep the notice; it only passes back the answer. How Anthropic handles it is set out in its own policy (anthropic.com/legal/privacy).',
+              'LifeOps-এর সার্ভার নোটিশটা রাখে না, শুধু উত্তর ফেরত দেয়। Gemini-এর free সেবায় Google বলে, মান উন্নত করতে তাদের লোক পাঠানো লেখা পড়ে দেখতে পারে, তাই শুধু সবার জন্য প্রকাশিত নোটিশ দিন: NID নম্বর, মার্কশিট বা ফোন নম্বর আছে এমন কাগজ না। Google (ai.google.dev/gemini-api/terms) আর Anthropic (anthropic.com/legal/privacy) নিজেদের নীতিতে বাকিটা বলেছে।',
+              'The LifeOps server does not keep the notice; it only passes back the answer. On Gemini’s free service, Google says its people may read what is sent to improve its products, so send only public notices, not papers that show your NID number, marks or phone number. Google (ai.google.dev/gemini-api/terms) and Anthropic (anthropic.com/legal/privacy) set out the rest in their own policies.',
             )}
           </p>
           <p>

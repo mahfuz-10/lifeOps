@@ -1,10 +1,13 @@
-// Reads an official notice (a PDF, or photos of its pages) with Claude: once to
-// turn it into a plan, and again to answer questions about it.
+// Reads an official notice (a PDF, or photos of its pages) with AI: once to
+// turn it into a plan, and again to answer questions about it. Uses Google's
+// Gemini when GEMINI_API_KEY is set (free tier), otherwise Anthropic's Claude;
+// NOTICE_PROVIDER=gemini|claude picks one explicitly.
 // Runs only on the server: the API key never reaches the browser.
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { NoticeAnswer, NoticeRead, type ApiError, type AskRequest, type AskResponse, type NoticeFile, type NoticeRequest, type NoticeResponse } from './schema';
 import { mockAnswer, mockNotice } from './mock';
+import { GEMINI_MAX_BASE64, askGemini, geminiParts, geminiReady, jsonSchemaOf, type Turn } from './gemini';
 
 const MODEL = 'claude-opus-5-5';
 /** the API limit is 32 MB per request; base64 adds a third */
@@ -35,13 +38,20 @@ let client: Anthropic | null = null;
 const anthropic = () => (client ??= new Anthropic());
 
 const mock = () => process.env.LIFEOPS_NOTICE_MOCK === '1';
-/** true when the server has an API key (or another Anthropic credential) to use */
-export const noticeReady = () => mock() || !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+const claudeReady = () => !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+/** which AI reads notices on this server */
+export function provider(): 'gemini' | 'claude' {
+  const want = process.env.NOTICE_PROVIDER;
+  if (want === 'gemini' || want === 'claude') return want;
+  return geminiReady() ? 'gemini' : 'claude';
+}
+/** true when the server has a key for the chosen AI */
+export const noticeReady = () => mock() || (provider() === 'gemini' ? geminiReady() : claudeReady());
 
 const fail = (error: ApiError['error'], message: string): ApiError => ({ ok: false, error, message });
 
-/** Checks the files and turns them into content blocks; the last one carries a cache breakpoint. */
-function fileBlocks(files: unknown): Anthropic.Beta.BetaContentBlockParam[] | ApiError {
+/** Checks what the app sent: the right kinds of file, not too many, not too large for the AI in use. */
+function checkFiles(files: unknown): NoticeFile[] | ApiError {
   if (!Array.isArray(files) || !files.length) return fail('bad_file', 'Send a PDF or a photo.');
   if (files.length > MAX_FILES) return fail('too_large', `Send at most ${MAX_FILES} photos.`);
   let total = 0;
@@ -49,8 +59,12 @@ function fileBlocks(files: unknown): Anthropic.Beta.BetaContentBlockParam[] | Ap
     if (!f || typeof f.data !== 'string' || !MEDIA.has(f.mediaType)) return fail('bad_file', 'Send a PDF or a photo.');
     total += f.data.length;
   }
-  if (total > MAX_BASE64) return fail('too_large', 'The files are too large. Try a smaller PDF or fewer photos.');
-  const list = files as NoticeFile[];
+  if (total > (provider() === 'gemini' ? GEMINI_MAX_BASE64 : MAX_BASE64)) return fail('too_large', 'The files are too large. Try a smaller PDF or fewer photos.');
+  return files as NoticeFile[];
+}
+
+/** The files as Claude content blocks; the last one carries a cache breakpoint. */
+function fileBlocks(list: NoticeFile[]): Anthropic.Beta.BetaContentBlockParam[] {
   const many = list.length > 1;
   const blocks: Anthropic.Beta.BetaContentBlockParam[] = [];
   list.forEach((f, i) => {
@@ -97,15 +111,40 @@ function apiError(e: unknown): ApiError {
 const langName = (l: string) => (l === 'bn' ? 'Bangla (বাংলা)' : 'English');
 const isoToday = (t: unknown) => (typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : new Date().toISOString().slice(0, 10));
 
+const MESSAGES: Record<ApiError['error'], string> = {
+  not_configured: 'The notice reader is not set up correctly on this server.',
+  too_large: 'The file is too large.',
+  bad_file: 'This file could not be opened. Try a clear photo or a PDF.',
+  refused: 'This file could not be read.',
+  busy: 'The reader is busy right now. Try again in a minute.',
+  failed: 'The notice could not be read completely. Try again.',
+  limit: 'Daily limit reached.',
+};
+
+const readPrompt = (today: string, lang: string) =>
+  `Today is ${today}. Read this notice and return the plan. Write every text field (title, short, steps, notes, eligibility, warnings) in ${langName(lang)}; keep names of institutions and websites as written.`;
+
 export async function readNotice(req: NoticeRequest): Promise<NoticeResponse> {
   if (!noticeReady()) return fail('not_configured', 'The notice reader is not set up on this server yet.');
-  const files = fileBlocks(req?.files);
-  if (!Array.isArray(files)) return files;
+  const list = checkFiles(req?.files);
+  if (!Array.isArray(list)) return list;
   const today = isoToday(req.today);
   if (mock()) {
     await new Promise((r) => setTimeout(r, 6000));
     return { ok: true, notice: mockNotice(today) };
   }
+  if (provider() === 'gemini') {
+    const out = await askGemini({
+      system: READ_SYSTEM,
+      contents: [{ role: 'user', parts: [...geminiParts(list), { text: readPrompt(today, req.lang) }] }],
+      schema: jsonSchemaOf(NoticeRead),
+      maxTokens: 16000,
+      thinking: 'MEDIUM',
+      check: NoticeRead,
+    });
+    return out.ok ? { ok: true, notice: out.value } : fail(out.error, MESSAGES[out.error]);
+  }
+  const files = fileBlocks(list);
   try {
     const res = await anthropic().beta.messages.parse({
       model: MODEL,
@@ -120,10 +159,7 @@ export async function readNotice(req: NoticeRequest): Promise<NoticeResponse> {
           role: 'user',
           content: [
             ...files,
-            {
-              type: 'text',
-              text: `Today is ${today}. Read this notice and return the plan. Write every text field (title, short, steps, notes, eligibility, warnings) in ${langName(req.lang)}; keep names of institutions and websites as written.`,
-            },
+            { type: 'text', text: readPrompt(today, req.lang) },
           ],
         },
       ],
@@ -140,8 +176,8 @@ export async function askNotice(req: AskRequest): Promise<AskResponse> {
   if (!noticeReady()) return fail('not_configured', 'The notice reader is not set up on this server yet.');
   const question = typeof req?.question === 'string' ? req.question.trim().slice(0, 500) : '';
   if (!question) return fail('bad_file', 'Ask a question.');
-  const files = fileBlocks(req.files);
-  if (!Array.isArray(files)) return files;
+  const list = checkFiles(req.files);
+  if (!Array.isArray(list)) return list;
   if (mock()) {
     await new Promise((r) => setTimeout(r, 1500));
     return { ok: true, answer: mockAnswer(question) };
@@ -151,6 +187,19 @@ export async function askNotice(req: AskRequest): Promise<AskResponse> {
     .filter((h) => h && typeof h.q === 'string' && typeof h.a === 'string')
     .slice(-6);
   const turns = [...history, { q: question, a: '' }];
+  const system = `${ASK_SYSTEM}
+- Answer in ${langName(req.lang)}.`;
+  if (provider() === 'gemini') {
+    const contents: Turn[] = [];
+    const parts = geminiParts(list);
+    turns.forEach((t, i) => {
+      contents.push({ role: 'user', parts: i === 0 ? [...parts, { text: t.q }] : [{ text: t.q }] });
+      if (t.a) contents.push({ role: 'model', parts: [{ text: t.a }] });
+    });
+    const out = await askGemini({ system, contents, schema: jsonSchemaOf(NoticeAnswer), maxTokens: 4000, thinking: 'LOW', check: NoticeAnswer });
+    return out.ok ? { ok: true, answer: out.value } : fail(out.error, out.error === 'failed' ? 'Something went wrong. Try again.' : MESSAGES[out.error]);
+  }
+  const files = fileBlocks(list);
   const messages: Anthropic.Beta.BetaMessageParam[] = [];
   turns.forEach((t, i) => {
     messages.push({ role: 'user', content: i === 0 ? [...files, { type: 'text', text: t.q }] : t.q });
@@ -163,8 +212,7 @@ export async function askNotice(req: AskRequest): Promise<AskResponse> {
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       output_config: { effort: 'low', format: betaZodOutputFormat(NoticeAnswer) },
-      system: `${ASK_SYSTEM}
-- Answer in ${langName(req.lang)}.`,
+      system,
       messages,
     });
     if (res.stop_reason === 'refusal') return fail('refused', 'This question could not be answered.');

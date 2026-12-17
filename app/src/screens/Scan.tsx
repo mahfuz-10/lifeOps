@@ -235,6 +235,17 @@ function SampleScan({ onPick, onPaste }: { onPick: (camera: boolean) => void; on
               <Icon name="file" size={18} /> {tr('লেখা পেস্ট করুন', 'Paste text')}
             </button>
           </div>
+          <p className="row sm mut" style={{ margin: '10px 0 0', lineHeight: 1.5, gap: 8, alignItems: 'flex-start' }}>
+            <span aria-hidden="true" style={{ flex: 'none', marginTop: 2 }}>
+              <Icon name="lock" size={14} />
+            </span>
+            <span>
+            {tr(
+              'শুধু সবার জন্য প্রকাশিত নোটিশ দিন। NID নম্বর, মার্কশিট বা ফোন নম্বর আছে এমন কাগজ পাঠাবেন না।',
+              'Send only public notices. Do not send papers that show your NID number, marks or phone number.',
+            )}
+            </span>
+          </p>
         </div>
 
         <div className="split scan-split">

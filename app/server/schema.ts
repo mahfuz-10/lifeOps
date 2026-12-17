@@ -1,4 +1,4 @@
-// What Claude returns after reading an official notice. Shared by the server
+// What the AI (Gemini or Claude) returns after reading an official notice. Shared by the server
 // (validation) and the app (types only).
 import { z } from 'zod';
 
