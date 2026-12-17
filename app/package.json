@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.test.json",
     "preview": "vite preview",
     "preview:phone": "vite preview --host",
-    "test": "vitest run"
+    "test": "vitest run",
+    "mock": "node scripts/mock-users.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
