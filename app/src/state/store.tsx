@@ -158,7 +158,8 @@ function load(): State {
     if (raw) {
       const parsed = JSON.parse(raw) as State;
       const lists = [parsed?.plans, parsed?.docs, parsed?.events, parsed?.contacts, parsed?.hospitalPrep, parsed?.chat];
-      if (parsed?.v === VERSION && parsed.profile && lists.every(Array.isArray)) return parsed;
+      // the app's own sample text is refreshed, so wording changes reach saved data too
+      if (parsed?.v === VERSION && parsed.profile && lists.every(Array.isArray)) return relocalize(parsed);
     }
   } catch {
     /* corrupted or blocked storage → start fresh */

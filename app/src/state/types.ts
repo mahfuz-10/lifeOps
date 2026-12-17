@@ -11,7 +11,7 @@ export interface VaultDoc {
   /** undefined → the slot exists but the paper is still missing */
   addedAt?: number;
   fileName?: string;
-  /** who asks for it, shown on missing slots: "RU, GST" */
+  /** who asks for it, shown on missing slots: "SSU, GST" */
   neededFor?: string;
   /** the file itself is kept on this device (IndexedDB) */
   hasFile?: boolean;

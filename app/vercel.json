@@ -18,6 +18,9 @@
     },
     "api/sms-cron.ts": {
       "maxDuration": 300
+    },
+    "api/account/delete.ts": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

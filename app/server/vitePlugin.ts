@@ -2,6 +2,7 @@
 // locally exactly as they will on Vercel.
 import type { Connect, Plugin } from 'vite';
 import { handleAsk, handleNotice } from './http';
+import { handleAccountDelete } from './account';
 import { handleSmsCron, handleSmsStart, handleSmsVerify } from './smsApi';
 
 function mount(app: Connect.Server) {
@@ -10,6 +11,7 @@ function mount(app: Connect.Server) {
   app.use('/api/sms/start', (req, res) => void handleSmsStart(req, res));
   app.use('/api/sms/verify', (req, res) => void handleSmsVerify(req, res));
   app.use('/api/sms-cron', (req, res) => void handleSmsCron(req, res));
+  app.use('/api/account/delete', (req, res) => void handleAccountDelete(req, res));
 }
 
 export function noticeApi(): Plugin {

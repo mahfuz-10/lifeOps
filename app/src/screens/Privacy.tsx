@@ -87,8 +87,8 @@ export default function Privacy() {
           </p>
           <p>
             {tr(
-              'Account → Sign in ও sync থেকে যেকোনো সময় cloud-এর সব তথ্য মুছে ফেলা যায়।',
-              'You can delete everything in the cloud at any time from Account → Sign in and sync.',
+              'Account → Sign in ও sync থেকে যেকোনো সময় account আর cloud-এর সব তথ্য মুছে ফেলা যায়।',
+              'You can delete your account and everything in the cloud at any time from Account → Sign in and sync.',
             )}
           </p>
         </Part>

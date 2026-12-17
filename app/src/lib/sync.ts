@@ -329,3 +329,29 @@ export async function hasCloudCopy(): Promise<boolean> {
   if (error) throw toCloudError(error);
   return !!data;
 }
+
+/**
+ * Deletes the account: cloud files, data, SMS settings and the sign-in itself.
+ * 'partial' when this server can't remove the sign-in (no service key): the
+ * cloud data is still deleted.
+ */
+export async function deleteAccount(): Promise<'done' | 'partial'> {
+  const { accessToken, signOutCloud } = await import('./cloud');
+  const token = await accessToken();
+  let res: Response | null = null;
+  try {
+    res = await fetch('/api/account/delete', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  } catch {
+    throw cloudError('offline');
+  }
+  if (res.ok) {
+    await lockSync();
+    await signOutCloud();
+    return 'done';
+  }
+  if (res.status === 401) throw cloudError('signed_out');
+  // the server can't do it: delete what the user may delete themselves
+  await deleteCloudCopy();
+  await signOutCloud();
+  return 'partial';
+}

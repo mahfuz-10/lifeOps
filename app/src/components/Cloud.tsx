@@ -10,7 +10,7 @@ import { tr } from '../lib/i18n';
 import { pushSmsReminders, setSmsOn, smsSettings, startSms, verifySms, type SmsSettings } from '../lib/smsClient';
 import {
   acceptCloud,
-  deleteCloudCopy,
+  deleteAccount,
   hasCloudCopy,
   lockSync,
   markConflict,
@@ -384,11 +384,11 @@ export function CloudSheet() {
             </button>
             {!confirmDelete ? (
               <button className="reset-link danger" onClick={() => setConfirmDelete(true)}>
-                <Icon name="trash" size={15} /> {tr('cloud-এর কপি মুছুন', 'Delete the cloud copy')}
+                <Icon name="trash" size={15} /> {tr('Account আর cloud-এর তথ্য মুছুন', 'Delete my account and cloud data')}
               </button>
             ) : (
               <div className="glass cloud-confirm">
-                <p className="t2">{tr('cloud-এর সব তথ্য আর ফাইল মুছে যাবে। এই ফোনের তথ্য থাকবে।', 'All data and files in the cloud are deleted. This phone keeps its data.')}</p>
+                <p className="t2">{tr('Account, cloud-এর সব তথ্য, ফাইল আর SMS নম্বর মুছে যাবে, ফেরত আনা যাবে না। এই ফোনের তথ্য থাকবে।', 'Your account and all cloud data, files and SMS number are deleted for good. This phone keeps its data.')}</p>
                 <div className="row" style={{ gap: 8 }}>
                   <button className="btn bg sm" onClick={() => setConfirmDelete(false)}>
                     {tr('না', 'Cancel')}
@@ -398,11 +398,15 @@ export function CloudSheet() {
                     disabled={busy}
                     onClick={() =>
                       void act(async () => {
-                        await deleteCloudCopy();
-                        await signOutCloud();
+                        const r = await deleteAccount();
                         setConfirmDelete(false);
                         setStep('email');
-                        toast(tr('cloud-এর কপি মুছে ফেলা হলো', 'The cloud copy is deleted'), 'ok');
+                        toast(
+                          r === 'done'
+                            ? tr('Account আর cloud-এর সব তথ্য মুছে ফেলা হলো', 'Your account and cloud data are deleted')
+                            : tr('cloud-এর তথ্য মুছেছে; login account মুছতে সার্ভারে সেটিং লাগবে', 'Cloud data deleted; removing the login needs a server setting'),
+                          r === 'done' ? 'ok' : 'warn',
+                        );
                       })
                     }
                   >

@@ -16,7 +16,7 @@ export const guides = (): Guide[] => [
   {
     id: 'admission',
     title: tr('বিশ্ববিদ্যালয় ভর্তি', 'University admission'),
-    sub: tr('রাবি, GST, BUET', 'RU, GST, BUET'),
+    sub: tr('পাবলিক, গুচ্ছ, প্রকৌশল', 'Public, cluster, engineering'),
     icon: 'cap',
     tone: 'sj',
     glow: 'rgba(46,242,192,.5)',

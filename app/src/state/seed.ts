@@ -47,12 +47,12 @@ export function samplePlan(now: number = Date.now()): Plan {
   const at = atFrom(now);
   return {
     id: 'rabi',
-    title: tr('রাজশাহী বিশ্ববিদ্যালয়', 'University of Rajshahi'),
+    title: tr('শাপলা বিজ্ঞান বিশ্ববিদ্যালয়', 'Shapla Science University'),
     titleAccent: tr('ভর্তি আবেদন', 'Admission application'),
-    short: tr('রাবি ভর্তি আবেদন', 'RU admission'),
-    label: tr('রাবি ভর্তি ২০২৬-২৭', 'RU admission 2026–27'),
+    short: tr('শাপলা বিশ্ববিদ্যালয় ভর্তি', 'SSU admission'),
+    label: tr('শাপলা বিশ্ববিদ্যালয় ভর্তি ২০২৬-২৭', 'SSU admission 2026–27'),
     icon: 'cap',
-    source: { site: 'ru.ac.bd', checkedAt: at(-5) },
+    source: { site: 'admission.ssu.example', checkedAt: at(-5) },
     notice: true,
     deadline: at(3, 23, 59),
     fee: 1000,
@@ -124,7 +124,7 @@ export function seed(now: number = Date.now()): State {
     donor: { active: true, lastDonated: at(-92) },
     docs: [
       { id: 'nid', kind: 'nid', title: tr('জাতীয় পরিচয়পত্র', 'National ID card'), format: 'PDF', addedAt: at(-120) },
-      { id: 'ssc', kind: 'ssc', title: tr('SSC নম্বরপত্র', 'SSC transcript'), neededFor: tr('রাবি, GST', 'RU, GST') },
+      { id: 'ssc', kind: 'ssc', title: tr('SSC নম্বরপত্র', 'SSC transcript'), neededFor: tr('শাপলা বি., GST', 'SSU, GST') },
       { id: 'hsc', kind: 'hsc', title: tr('HSC নম্বরপত্র', 'HSC transcript'), format: 'PDF', addedAt: at(-30) },
       { id: 'photo', kind: 'photo', title: tr('রঙিন ছবি', 'Passport-size photo'), format: 'JPG', addedAt: at(-28) },
       { id: 'rx', kind: 'prescription', title: 'Prescription', format: tr('ছবি', 'Photo'), addedAt: at(-3) },
@@ -144,7 +144,7 @@ export function seed(now: number = Date.now()): State {
       {
         id: 'e2',
         type: 'deadline',
-        title: tr('রাবি ভর্তি · শেষ দিন', 'RU admission · last day'),
+        title: tr('শাপলা বি. ভর্তি · শেষ দিন', 'SSU admission · last day'),
         at: at(3, 23, 59),
         planId: 'rabi',
         deadlineOf: 'rabi',
@@ -306,6 +306,8 @@ export function relocalize(s: State): State {
         short: f.short,
         label: f.label,
         eligibility: f.eligibility,
+        // the sample plan's website is the app's own text too
+        source: p.source && f.source ? { ...p.source, site: f.source.site } : p.source,
         steps: p.steps.map((st) => {
           const fs = steps.get(st.id);
           return fs ? { ...st, title: fs.title, doIt: fs.doIt, doneNote: st.doneNote && fs.doneNote ? fs.doneNote : st.doneNote, pendingNote: fs.pendingNote } : st;
