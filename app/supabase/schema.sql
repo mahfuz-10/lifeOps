@@ -234,6 +234,18 @@ create table if not exists public.blood_offers (
 alter table public.blood_offers enable row level security;
 -- blood_matches and blood_offers have no policies: only the server (service role) reads or writes them.
 
+-- ---------- who may touch which table ----------
+-- Newer Supabase projects give no table rights by default. The rules above
+-- (row level security) still decide which rows; these say which tables at all.
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+grant select, insert, update, delete on public.vaults, public.push_subs, public.donors to authenticated;
+grant select, insert, delete on public.sms_reminders, public.push_reminders to authenticated;
+grant delete on public.sms_settings to authenticated;
+grant select (user_id, phone, verified, updated_at) on public.sms_settings to authenticated;
+grant select on public.blood_requests to authenticated;
+
 -- ---------- sending on time ----------
 -- Reminders come the night before (9 pm) and 2 hours before each date, so the
 -- sender has to run often. Vercel's free plan runs app/vercel.json's cron only
