@@ -1,18 +1,21 @@
-// Serves /api/notice and /api/ask from `vite` (dev) and `vite preview`, so the
-// notice reader works locally exactly as it will on Vercel.
-import type { Plugin } from 'vite';
+// Serves the /api routes from `vite` (dev) and `vite preview`, so they work
+// locally exactly as they will on Vercel.
+import type { Connect, Plugin } from 'vite';
 import { handleAsk, handleNotice } from './http';
+import { handleSmsCron, handleSmsStart, handleSmsVerify } from './smsApi';
+
+function mount(app: Connect.Server) {
+  app.use('/api/notice', (req, res) => void handleNotice(req, res));
+  app.use('/api/ask', (req, res) => void handleAsk(req, res));
+  app.use('/api/sms/start', (req, res) => void handleSmsStart(req, res));
+  app.use('/api/sms/verify', (req, res) => void handleSmsVerify(req, res));
+  app.use('/api/sms-cron', (req, res) => void handleSmsCron(req, res));
+}
 
 export function noticeApi(): Plugin {
   return {
-    name: 'lifeops-notice-api',
-    configureServer(server) {
-      server.middlewares.use('/api/notice', (req, res) => void handleNotice(req, res));
-      server.middlewares.use('/api/ask', (req, res) => void handleAsk(req, res));
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use('/api/notice', (req, res) => void handleNotice(req, res));
-      server.middlewares.use('/api/ask', (req, res) => void handleAsk(req, res));
-    },
+    name: 'lifeops-api',
+    configureServer: (server) => mount(server.middlewares),
+    configurePreviewServer: (server) => mount(server.middlewares),
   };
 }

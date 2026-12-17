@@ -42,6 +42,17 @@ app/vercel.json is ready: set the project root to app, add ANTHROPIC_API_KEY in 
 - The daily limits count per server instance there, so also set a monthly spend limit in the Anthropic Console.
 - The privacy page is at /privacy (Settings → Privacy).
 
+### Sign-in, sync and SMS (optional, Supabase)
+
+Off until configured: the Account sheet then shows "Sign in and sync" instead of "Soon".
+
+1. Create a Supabase project. In SQL Editor, run app/supabase/schema.sql.
+2. Authentication → Email: keep e-mail sign-in on. In Email Templates → Magic Link, put the code in the message, e.g. `Your LifeOps code: {{ .Token }}`, so people get a 6-digit code.
+3. In app/.env.local (and in Vercel): VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for the app; SUPABASE_SERVICE_ROLE_KEY for the server only.
+4. SMS: set SMS_API_URL (your gateway, as a template) or SMS_PROVIDER=console to test, and CRON_SECRET. On Vercel the daily cron (app/vercel.json, 03:00 UTC = 9 am in Bangladesh) sends due reminders.
+
+How it works: data and files are encrypted on the device with the user's sync password (PBKDF2 + AES-GCM) before upload, so the server cannot read them. A forgotten sync password cannot be recovered; the device keeps its own data. SMS needs the phone number and the short message on the server in plain text, only while SMS is on. Each person gets at most 20 SMS a month and 3 verification codes a day.
+
 ### Tests
 
 npm test runs the unit tests (Vitest): reading a notice into a plan, dates, paper expiry, plan progress and the daily limits. On Windows, run it from a path with an upper-case drive letter (D:\…, not d:\…), or Vitest loads itself twice and finds no tests.

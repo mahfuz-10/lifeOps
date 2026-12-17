@@ -85,3 +85,20 @@ export async function listFileIds(): Promise<string[]> {
     return [];
   }
 }
+
+/** Any structured-cloneable value (e.g. a non-extractable CryptoKey) under an id. */
+export async function saveValue(id: string, value: unknown): Promise<boolean> {
+  try {
+    await run('readwrite', (s) => s.put(value, id));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export async function getValue<T>(id: string): Promise<T | null> {
+  try {
+    return ((await run('readonly', (s) => s.get(id))) as T | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}

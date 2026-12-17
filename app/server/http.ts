@@ -19,14 +19,14 @@ const STATUS: Record<ApiError['error'], number> = {
   limit: 429,
 };
 
-function send(res: ServerResponse, code: number, body: unknown) {
+export function send(res: ServerResponse, code: number, body: unknown) {
   res.statusCode = code;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.end(JSON.stringify(body));
 }
 
-function readBody(req: IncomingMessage): Promise<string> {
+export function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks: Buffer[] = [];

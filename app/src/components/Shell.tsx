@@ -12,6 +12,7 @@ import { Onboarding } from './Onboarding';
 import { PlanMaker } from './PlanMaker';
 import { ProfileSheet, Settings, openSettings } from './Settings';
 import { AccountSheet, AvatarFace, openAccount } from './Account';
+import { CloudSheet, ConflictSheet, useCloudSync } from './Cloud';
 import { displayName } from '../state/account';
 import { useOnline } from '../lib/nearby';
 import { vibrate } from '../lib/device';
@@ -57,6 +58,7 @@ function AppShell() {
 
   useSpotlight();
   useReminders();
+  useCloudSync();
   const online = useOnline();
 
   return (
@@ -81,6 +83,8 @@ function AppShell() {
       <Settings />
       <ProfileSheet />
       <AccountSheet />
+      <CloudSheet />
+      <ConflictSheet />
       <PlanMaker />
       <Intro crisis={crisis} />
       <ScrollRestoration />

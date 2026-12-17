@@ -1802,3 +1802,87 @@ button.avatar {
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+/* ---------- sign-in, sync and SMS ---------- */
+.cloud-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cloud-form > .t2 {
+  line-height: 1.55;
+  margin: -4px 0 0;
+}
+.cloud-code {
+  font-size: 24px;
+  letter-spacing: 8px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.cloud-err {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ember-ink, #ff8a7a);
+  background: rgba(255, 92, 92, 0.1);
+  border: 1px solid rgba(255, 92, 92, 0.25);
+}
+.cloud-warn {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--saffron, #ffc15e);
+}
+.cloud-warn svg {
+  flex: none;
+  margin-top: 2px;
+}
+.cloud-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.reset-link.danger {
+  color: var(--ember-ink, #ff8a7a);
+}
+.cloud-confirm {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+.cloud-confirm .t2 {
+  margin: 0;
+  line-height: 1.5;
+}
+.cloud-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+.cloud-choice button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 12px;
+  border-radius: 18px;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+}
+.cloud-choice span {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.sms-panel {
+  padding: 3px 0;
+}

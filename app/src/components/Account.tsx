@@ -12,6 +12,9 @@ import { Icon, type IconName } from './Icon';
 import { MedicalIdSheet } from './MedicalId';
 import { openProfile, openSettings } from './Settings';
 import { Sheet } from './Sheet';
+import { openCloud, useSyncStatus } from './Cloud';
+import { cloudConfigured } from '../lib/cloud';
+import { syncLabel } from '../lib/sync';
 import { useToast } from './Toast';
 
 const ACCOUNT = 'lifeops:account';
@@ -82,6 +85,8 @@ export function AccountSheet() {
   const [medOpen, setMedOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Backup | null>(null);
+  const sync = useSyncStatus();
+  const syncOn = cloudConfigured && sync.phase !== 'off';
 
   useEffect(() => {
     const on = () => setOpen(true);
@@ -293,13 +298,23 @@ export function AccountSheet() {
             <section className="set-group">
               <h3 className="eyebrow">{tr('একাধিক ডিভাইস', 'Across devices')}</h3>
               <div className="glass acct-sync">
-                <Row
-                  icon="cloud"
-                  tone="sj"
-                  title={tr('Sign in ও sync', 'Sign in and sync')}
-                  sub={tr('ফোন আর কম্পিউটারে একই LifeOps, নিরাপদ cloud backup সহ', 'The same LifeOps on your phone and computer, with a secure cloud backup')}
-                  aside={<span className="acct-soon">{tr('শীঘ্রই', 'Soon')}</span>}
-                />
+                {cloudConfigured ? (
+                  <Row
+                    icon="cloud"
+                    tone="sj"
+                    title={tr('Sign in ও sync', 'Sign in and sync')}
+                    sub={syncOn ? syncLabel(sync) : tr('ফোন আর কম্পিউটারে একই LifeOps, তালা দেওয়া cloud backup আর SMS reminder সহ', 'The same LifeOps on your phone and computer, with a locked cloud backup and SMS reminders')}
+                    onClick={() => then(openCloud)}
+                  />
+                ) : (
+                  <Row
+                    icon="cloud"
+                    tone="sj"
+                    title={tr('Sign in ও sync', 'Sign in and sync')}
+                    sub={tr('ফোন আর কম্পিউটারে একই LifeOps, নিরাপদ cloud backup সহ', 'The same LifeOps on your phone and computer, with a secure cloud backup')}
+                    aside={<span className="acct-soon">{tr('শীঘ্রই', 'Soon')}</span>}
+                  />
+                )}
               </div>
             </section>
 
@@ -308,7 +323,9 @@ export function AccountSheet() {
             </button>
             <p className="sm mut set-foot">
               <Icon name="lock" size={15} />{' '}
-              {tr('কোনো সার্ভারে কিছু যায় না। Backup ফাইলটা আপনার কাছেই থাকে।', 'Nothing goes to a server. Your backup file stays with you.')}
+              {syncOn
+                ? tr('sync চালু: তথ্য ফোনেই তালা দিয়ে cloud-এ যায়।', 'Sync is on: your data is locked on the phone before it goes to the cloud.')
+                : tr('কোনো সার্ভারে কিছু যায় না। Backup ফাইলটা আপনার কাছেই থাকে।', 'Nothing goes to a server. Your backup file stays with you.')}
             </p>
           </div>
         )}

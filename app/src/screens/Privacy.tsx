@@ -72,6 +72,27 @@ export default function Privacy() {
           </p>
         </Part>
 
+        <Part icon="cloud" title={tr('Sign in, sync আর SMS (নিজে চালু করলে)', 'Sign-in, sync and SMS (only if you turn them on)')}>
+          <p>
+            {tr(
+              'Sync চালু করলে আপনার ইমেইল দিয়ে একটা account হয় (Supabase-এ)। আপনার সব তথ্য আর ফাইল ফোনেই আপনার sync password দিয়ে তালা দেওয়া হয়, তারপর cloud-এ যায়। সার্ভার বা আমরা কেউ এগুলো পড়তে পারি না। Password ভুলে গেলে cloud-এর কপি খোলা যায় না।',
+              'Turning on sync makes an account with your e-mail (on Supabase). All your data and files are locked on the phone with your sync password before they go to the cloud; neither the server nor we can read them. A forgotten password cannot be recovered.',
+            )}
+          </p>
+          <p>
+            {tr(
+              'SMS চালু করলে আপনার মোবাইল নম্বর আর ছোট বার্তা (প্ল্যানের নাম আর শেষ তারিখ) সার্ভারে খোলা অবস্থায় থাকে, কারণ SMS পাঠাতে এগুলো লাগে। SMS বন্ধ করলে নম্বর আর না-পাঠানো বার্তা মুছে যায়।',
+              'Turning on SMS keeps your mobile number and the short messages (plan name and last date) on the server unencrypted, because sending needs them. Turning SMS off removes the number and unsent messages.',
+            )}
+          </p>
+          <p>
+            {tr(
+              'Account → Sign in ও sync থেকে যেকোনো সময় cloud-এর সব তথ্য মুছে ফেলা যায়।',
+              'You can delete everything in the cloud at any time from Account → Sign in and sync.',
+            )}
+          </p>
+        </Part>
+
         <Part icon="pin" title={tr('লোকেশন', 'Location')}>
           <p>
             {tr(
@@ -88,15 +109,15 @@ export default function Privacy() {
           <ul>
             <li>{tr('কোনো বিজ্ঞাপন নেই, তথ্য বিক্রি হয় না।', 'No ads, and no data is sold.')}</li>
             <li>{tr('কোনো tracking বা analytics নেই।', 'No tracking or analytics.')}</li>
-            <li>{tr('Account খুলতে হয় না, ফোন নম্বর বা ইমেইল লাগে না।', 'No account, phone number or email needed.')}</li>
+            <li>{tr('Account ছাড়াই পুরো app চলে; sync আর SMS ঐচ্ছিক।', 'The whole app works without an account; sync and SMS are optional.')}</li>
           </ul>
         </Part>
 
         <Part icon="trash" title={tr('সব মুছে ফেলা', 'Deleting everything')}>
           <p>
             {tr(
-              'Settings → "সব তথ্য মুছুন" চাপলে এই ফোনের সব তথ্য আর ফাইল মুছে যায়। যেহেতু LifeOps কোথাও কিছু রাখে না, এর বাইরে মোছার কিছু নেই।',
-              'Settings → "Erase all data" removes every detail and file from this phone. LifeOps keeps nothing elsewhere, so there is nothing else to delete.',
+              'Settings → "সব তথ্য মুছুন" চাপলে এই ফোনের সব তথ্য আর ফাইল মুছে যায়। Sync চালু থাকলে cloud-এর কপি আলাদা করে মুছুন।',
+              'Settings → "Erase all data" removes every detail and file from this phone. If sync is on, delete the cloud copy separately.',
             )}
           </p>
         </Part>
